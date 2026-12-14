@@ -136,8 +136,8 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({ onSelectTa
               <div className="border-b border-[#E2E4E8] pb-6 space-y-4">
                 <div className="flex items-center justify-between gap-4">
                   <div className="flex items-center gap-3.5">
-                    <div className="w-12 h-12 rounded-xl bg-[#F4F5F7] border border-[#E2E4E8] flex items-center justify-center p-1 shadow-xs overflow-hidden">
-                      <SunStrideLogo size={42} zoom={1.15} />
+                    <div className="h-12 px-2 rounded-xl bg-white border border-[#E2E4E8] flex items-center justify-center shadow-xs shrink-0 overflow-hidden">
+                      <SunStrideLogo size={40} zoom={1} />
                     </div>
                     <div>
                       <h3 className="font-display font-bold text-lg text-[#1A1A1A]">SOLVEXIS SMART STATION RESEARCH SPECIFICATION</h3>
@@ -152,16 +152,16 @@ export const DocumentationView: React.FC<DocumentationViewProps> = ({ onSelectTa
 
                 {/* Author & Mentor Tagline */}
                 <div className="p-3 rounded-lg bg-[#F8F9FB] border border-[#E2E4E8] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs font-mono">
-                  <div className="flex items-center gap-2">
-                    <span className="text-[#6B7280]">PROJECT CREATOR: </span>
-                    <strong className="text-[#1A1A1A]">Affan Adil (Class VIII, PM Shri JNV)</strong>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[#6B7280]">PROJECT TEAM: </span>
+                    <strong className="text-[#1A1A1A]">Affan Adil (Lead, Class VIII) &amp; Sudipta Soren (PM Shri JNV)</strong>
                     <a
                       href="https://affanadil.lovable.app/"
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-amber-700 hover:underline inline-flex items-center gap-0.5 font-bold"
                     >
-                      <span>[Portfolio]</span>
+                      <span>[Affan Portfolio]</span>
                     </a>
                   </div>
                   <div className="flex items-center gap-2">

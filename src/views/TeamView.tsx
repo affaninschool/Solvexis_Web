@@ -28,7 +28,8 @@ export const TeamView: React.FC<TeamViewProps> = ({ onSelectTab }) => {
   const [selectedMember, setSelectedMember] = useState<TeamMember | null>(null);
 
   const affan = TEAM_MEMBERS.find((m) => m.id === 'affan-adil') || TEAM_MEMBERS[0];
-  const mrinmoy = TEAM_MEMBERS.find((m) => m.id === 'mrinmoy-chowhan') || TEAM_MEMBERS[1];
+  const sudipta = TEAM_MEMBERS.find((m) => m.id === 'sudipta-soren') || TEAM_MEMBERS[1];
+  const mrinmoy = TEAM_MEMBERS.find((m) => m.id === 'mrinmoy-chowhan') || TEAM_MEMBERS[2];
 
   return (
     <div className="w-full bg-[#F4F5F7] text-[#1A1A1A]">
@@ -44,7 +45,7 @@ export const TeamView: React.FC<TeamViewProps> = ({ onSelectTab }) => {
               THE MINDS BEHIND SOLVEXIS SMART STATION
             </h1>
             <p className="text-base sm:text-lg text-[#4B5563] leading-relaxed">
-              Conceived and engineered by a young student innovator from Class VIII, developed in the Atal Tinkering Lab with dedicated mentor guidance.
+              Conceived and engineered by Class VIII student innovator Affan Adil together with team member Sudipta Soren in the Atal Tinkering Lab under dedicated mentor guidance.
             </p>
           </div>
         </div>
@@ -76,7 +77,7 @@ export const TeamView: React.FC<TeamViewProps> = ({ onSelectTab }) => {
                 Class VIII Student Innovation
               </span>
               <span className="px-3 py-1 rounded bg-emerald-50 border border-emerald-200 text-emerald-800 font-semibold">
-                100% Student-Led Prototype
+                Student Team Prototype
               </span>
             </div>
           </div>
@@ -90,8 +91,8 @@ export const TeamView: React.FC<TeamViewProps> = ({ onSelectTab }) => {
           {/* PRIMARY INNOVATOR CARD: AFFAN ADIL */}
           <div className="bg-white rounded-2xl border-2 border-[#1A1A1A] p-6 sm:p-10 shadow-md relative overflow-hidden space-y-8">
             {/* Background watermarked emblem */}
-            <div className="absolute right-4 -bottom-6 opacity-5 pointer-events-none hidden sm:block">
-              <SunStrideLogo size={260} />
+            <div className="absolute right-4 -bottom-4 opacity-5 pointer-events-none hidden sm:block">
+              <SunStrideLogo size={200} zoom={1} />
             </div>
 
             {/* Header: Title & Badges */}
@@ -103,7 +104,7 @@ export const TeamView: React.FC<TeamViewProps> = ({ onSelectTab }) => {
                 <div>
                   <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-amber-100 border border-amber-300 text-[11px] font-mono font-bold text-amber-900 uppercase mb-1">
                     <Sparkles className="w-3.5 h-3.5 text-amber-700" />
-                    <span>SOLE PROJECT CREATOR & INNOVATOR</span>
+                    <span>PROJECT LEAD &amp; INNOVATOR</span>
                   </div>
                   <h2 className="text-2xl sm:text-4xl font-bold font-display text-[#1A1A1A]">
                     Affan Adil
@@ -117,9 +118,9 @@ export const TeamView: React.FC<TeamViewProps> = ({ onSelectTab }) => {
               <div className="flex flex-col sm:items-end gap-2.5 font-mono text-xs text-[#6B7280]">
                 <div className="flex items-center gap-2">
                   <span className="px-3 py-1 rounded bg-[#1A1A1A] text-white font-bold text-[11px]">
-                    ALL INVENTIVE CREDITS
+                    PROJECT CREATOR &amp; LEAD
                   </span>
-                  <span className="text-[11px] hidden sm:inline">Sole Concept & System Design</span>
+                  <span className="text-[11px] hidden sm:inline">Lead Concept &amp; System Architecture</span>
                 </div>
 
                 {/* Prominent Portfolio Link for Creator */}
@@ -251,7 +252,118 @@ export const TeamView: React.FC<TeamViewProps> = ({ onSelectTab }) => {
 
                 <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-mono flex items-center gap-2">
                   <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
-                  <span>Sole inventor and primary creator of all project modules.</span>
+                  <span>Lead innovator and system architect collaborating with team member Sudipta Soren.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* SECOND TEAM WORKER CARD: SUDIPTA SOREN */}
+          <div id="team-member-sudipta-soren" className="bg-white rounded-2xl border-2 border-[#E2E4E8] p-6 sm:p-10 shadow-sm relative overflow-hidden space-y-8">
+            {/* Header */}
+            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-4 border-b border-[#E2E4E8] pb-6">
+              <div className="flex items-start gap-4">
+                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-emerald-900 text-amber-300 flex items-center justify-center font-display font-bold text-2xl sm:text-3xl shadow-sm shrink-0 border border-emerald-700">
+                  SS
+                </div>
+                <div>
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded bg-emerald-100 border border-emerald-300 text-[11px] font-mono font-bold text-emerald-900 uppercase mb-1">
+                    <Users className="w-3.5 h-3.5 text-emerald-700" />
+                    <span>TEAM MEMBER &amp; CO-BUILDER</span>
+                  </div>
+                  <h2 className="text-2xl sm:text-3xl font-bold font-display text-[#1A1A1A]">
+                    {sudipta.name}
+                  </h2>
+                  <p className="text-sm font-mono font-bold text-emerald-700 mt-1">
+                    Student Team Member · PM Shri Jawahar Navodaya Vidyalaya
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-col sm:items-end gap-2 font-mono text-xs text-[#6B7280]">
+                <span className="px-3 py-1 rounded bg-[#1A1A1A] text-white font-bold text-[11px]">
+                  CORE HARDWARE &amp; TESTING TEAM
+                </span>
+                <span className="text-[11px]">Collaborating with Affan Adil</span>
+              </div>
+            </div>
+
+            {/* Bio & Contribution */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+              <div className="lg:col-span-8 space-y-5">
+                <div>
+                  <h4 className="font-mono text-xs font-bold text-[#1A1A1A] uppercase tracking-wider mb-2">
+                    TEAM ROLE &amp; PROJECT COLLABORATION
+                  </h4>
+                  <p className="text-sm sm:text-base text-[#374151] leading-relaxed">
+                    {sudipta.bio}
+                  </p>
+                </div>
+
+                <div>
+                  <h4 className="font-mono text-xs font-bold text-[#1A1A1A] uppercase tracking-wider mb-2">
+                    HARDWARE &amp; EXPERIMENTAL CONTRIBUTIONS
+                  </h4>
+                  <p className="text-sm text-[#4B5563] leading-relaxed">
+                    {sudipta.contribution}
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                  <div className="p-3.5 rounded-lg bg-[#F8F9FB] border border-[#E2E4E8] space-y-1">
+                    <div className="flex items-center gap-1.5 text-emerald-700 font-mono text-xs font-bold">
+                      <Cpu className="w-4 h-4" />
+                      <span>Prototype Assembly &amp; Wiring</span>
+                    </div>
+                    <p className="text-[11px] text-[#6B7280]">
+                      Supports physical station assembly, breadboard interconnects, and RFID reader alignment.
+                    </p>
+                  </div>
+
+                  <div className="p-3.5 rounded-lg bg-[#F8F9FB] border border-[#E2E4E8] space-y-1">
+                    <div className="flex items-center gap-1.5 text-amber-700 font-mono text-xs font-bold">
+                      <Footprints className="w-4 h-4" />
+                      <span>Bench &amp; Exhibition Testing</span>
+                    </div>
+                    <p className="text-[11px] text-[#6B7280]">
+                      Assists with solar/piezoelectric load trials and live science exhibition walkthroughs.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Right Column */}
+              <div className="lg:col-span-4 bg-[#F8F9FB] p-5 rounded-xl border border-[#E2E4E8] space-y-5 flex flex-col justify-between">
+                <div className="space-y-4">
+                  <div>
+                    <h5 className="text-xs font-mono font-bold text-[#1A1A1A] uppercase mb-1.5">
+                      AREAS OF FOCUS
+                    </h5>
+                    <p className="text-xs font-mono text-[#4B5563] leading-relaxed">
+                      {sudipta.areaOfFocus}
+                    </p>
+                  </div>
+
+                  <div>
+                    <h5 className="text-xs font-mono font-bold text-[#1A1A1A] uppercase mb-2">
+                      TOOLS &amp; LAB WORK
+                    </h5>
+                    <div className="flex flex-wrap gap-1.5 font-mono">
+                      {sudipta.toolsUsed.map((t, idx) => (
+                        <span
+                          key={idx}
+                          className="px-2 py-0.5 rounded bg-white border border-[#DCDFE4] text-[#374151] text-[10px] font-semibold"
+                        >
+                          {t}
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-900 text-xs font-mono flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0" />
+                  <span>Working alongside Affan Adil in the Atal Tinkering Lab.</span>
                 </div>
               </div>
             </div>

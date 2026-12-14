@@ -94,8 +94,8 @@ export const HomeView: React.FC<HomeViewProps> = ({ onSelectTab }) => {
       <section className="relative w-full border-b border-[#E2E4E8] bg-tech-grid pt-10 pb-16 overflow-hidden">
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 relative">
           {/* Scientific Status Tag with Official Logo */}
-          <div className="inline-flex items-center gap-2.5 px-3.5 py-2 rounded-lg bg-[#E2E4E8]/90 border border-[#DCDFE4] text-[11px] font-mono font-semibold uppercase tracking-wider mb-3 text-[#374151] shadow-xs">
-            <SunStrideLogo size={22} />
+          <div className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-white border border-[#DCDFE4] text-[11px] font-mono font-semibold uppercase tracking-wider mb-3 text-[#374151] shadow-xs">
+            <SunStrideLogo size={28} zoom={1} />
             <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
             <span>SOLVEXIS SMART STATION · ATL PROTOTYPE</span>
           </div>
@@ -504,7 +504,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onSelectTab }) => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
             {/* School & ATL Card */}
             <div className="p-6 rounded-xl bg-[#F8F9FB] border border-[#E2E4E8] space-y-3">
               <div className="w-10 h-10 rounded-lg bg-[#1A1A1A] text-white flex items-center justify-center">
@@ -523,12 +523,12 @@ export const HomeView: React.FC<HomeViewProps> = ({ onSelectTab }) => {
               </div>
             </div>
 
-            {/* Creator Card */}
+            {/* Project Lead Card: Affan Adil */}
             <div className="p-6 rounded-xl bg-[#F8F9FB] border border-[#E2E4E8] space-y-3 flex flex-col justify-between">
               <div className="space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-[10px] font-mono font-bold text-amber-700 uppercase">
-                    STUDENT INNOVATOR
+                    PROJECT LEAD · INNOVATOR
                   </span>
                   <GraduationCap className="w-4 h-4 text-[#6B7280]" />
                 </div>
@@ -536,7 +536,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onSelectTab }) => {
                   Affan Adil (Class VIII)
                 </h3>
                 <p className="text-xs text-[#4B5563] leading-relaxed">
-                  Sole project creator responsible for ESP8266 firmware, RFID tracking, CAD shelter concept, and solar/piezo bench testing.
+                  Project creator &amp; lead innovator responsible for ESP8266 firmware, RFID tracking, CAD shelter concept, and solar/piezo bench testing.
                 </p>
               </div>
               <a
@@ -548,6 +548,27 @@ export const HomeView: React.FC<HomeViewProps> = ({ onSelectTab }) => {
                 <span>affanadil.lovable.app</span>
                 <ExternalLink className="w-3 h-3" />
               </a>
+            </div>
+
+            {/* Team Member Card: Sudipta Soren */}
+            <div className="p-6 rounded-xl bg-[#F8F9FB] border border-[#E2E4E8] space-y-3 flex flex-col justify-between">
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-mono font-bold text-sky-700 uppercase">
+                    TEAM MEMBER · CO-BUILDER
+                  </span>
+                  <Users className="w-4 h-4 text-[#6B7280]" />
+                </div>
+                <h3 className="text-base font-bold font-display text-[#1A1A1A]">
+                  Sudipta Soren
+                </h3>
+                <p className="text-xs text-[#4B5563] leading-relaxed">
+                  Student team member working alongside Affan Adil on prototype hardware assembly, sensor wiring verification, and exhibition testing.
+                </p>
+              </div>
+              <span className="text-[11px] font-mono font-semibold text-[#6B7280] pt-1">
+                PM Shri JNV · ATL Team
+              </span>
             </div>
 
             {/* Mentor Card */}

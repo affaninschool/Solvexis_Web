@@ -1,5 +1,4 @@
 import React from 'react';
-import solvexisLogoImg from '../assets/sunstride_logo.png';
 
 interface SunStrideLogoProps {
   className?: string;
@@ -13,21 +12,21 @@ export const SunStrideLogo: React.FC<SunStrideLogoProps> = ({
   className = '',
   size = 38,
   darkTheme = false,
-  zoom = 1.15,
+  zoom = 1,
 }) => {
   const dimensionStyle: React.CSSProperties =
     typeof size === 'number'
-      ? { width: size, height: size, transform: `scale(${zoom})` }
-      : { width: size, height: size, transform: `scale(${zoom})` };
+      ? { height: size, width: 'auto', transform: zoom !== 1 ? `scale(${zoom})` : undefined }
+      : { height: size, width: 'auto', transform: zoom !== 1 ? `scale(${zoom})` : undefined };
 
   return (
     <img
-      src={solvexisLogoImg}
-      alt="Solvexis Smart Station Official Logo Emblem"
+      src="/assets/aistudio/Solvexis_Smart_Eco_Station_eb894e2f.png"
+      alt="Solvexis Smart Station Official Logo"
       style={dimensionStyle}
-      className={`inline-block object-contain shrink-0 rounded-lg transition-transform ${
+      className={`inline-block object-contain shrink-0 rounded-md transition-transform ${
         darkTheme
-          ? 'drop-shadow-[0_2px_12px_rgba(255,180,46,0.3)]'
+          ? 'drop-shadow-[0_2px_10px_rgba(255,180,46,0.25)]'
           : 'drop-shadow-xs'
       } ${className}`}
       loading="eager"
