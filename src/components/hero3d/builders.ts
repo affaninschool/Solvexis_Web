@@ -46,6 +46,7 @@ export interface BusHandles {
   rearDoorLeft: THREE.Mesh;
   rearDoorRight: THREE.Mesh;
   hvacFan: THREE.Group;
+  passengers: THREE.Group[];
   shadowPlane: THREE.Mesh;
 }
 
@@ -53,6 +54,22 @@ export interface CarHandles {
   group: THREE.Group;
   wheels: THREE.Group[];
   shadowPlane: THREE.Mesh;
+}
+
+export interface SidewalkWalkerHandle {
+  model: {
+    group: THREE.Group;
+    leftLeg: THREE.Group;
+    rightLeg: THREE.Group;
+    leftArm: THREE.Group;
+    rightArm: THREE.Group;
+    headGroup: THREE.Group;
+  };
+  baseX: number;
+  baseZ: number;
+  rangeX: number;
+  speed: number;
+  phase: number;
 }
 
 export interface EnvironmentHandles {
@@ -65,6 +82,7 @@ export interface EnvironmentHandles {
   hvacFans: THREE.Group[];
   clouds: { group: THREE.Group; speed: number; baseX: number; baseY: number }[];
   trees: { group: THREE.Group; phase: number }[];
+  sidewalkWalkers: SidewalkWalkerHandle[];
   sunGroup: THREE.Group;
   sunBeams: THREE.Mesh[];
   lampGlowMats: THREE.MeshStandardMaterial[];
@@ -171,7 +189,8 @@ function createPersonModel(
   shirtColor: number,
   pantsColor: number,
   skinColor: number,
-  backpackColor?: number
+  backpackColor?: number,
+  options?: { hairColor?: number; briefcaseColor?: number }
 ): {
   group: THREE.Group;
   leftLeg: THREE.Group;
@@ -182,11 +201,16 @@ function createPersonModel(
 } {
   const group = new THREE.Group();
 
-  const skinMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.68, metalness: 0.02 });
-  const shirtMat = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.78, metalness: 0.04 });
-  const pantsMat = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.85, metalness: 0.02 });
+  const skinMat = new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.65, metalness: 0.02 });
+  const shirtMat = new THREE.MeshStandardMaterial({ color: shirtColor, roughness: 0.76, metalness: 0.04 });
+  const pantsMat = new THREE.MeshStandardMaterial({ color: pantsColor, roughness: 0.84, metalness: 0.02 });
   const shoeMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.6, metalness: 0.1 });
-  const hairMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.9 });
+  const hairMat = new THREE.MeshStandardMaterial({
+    color: options?.hairColor ?? 0x271911,
+    roughness: 0.86,
+  });
+  const eyeMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.25 });
+  const cheekMat = new THREE.MeshStandardMaterial({ color: 0xfb7185, roughness: 0.7 });
 
   const makeLeg = (xOff: number) => {
     const legPivot = new THREE.Group();
@@ -233,19 +257,47 @@ function createPersonModel(
 
   const leftArm = makeArm(-0.24);
   const rightArm = makeArm(0.24);
+  if (options?.briefcaseColor !== undefined) {
+    const caseMat = new THREE.MeshStandardMaterial({
+      color: options.briefcaseColor,
+      roughness: 0.48,
+      metalness: 0.12,
+    });
+    const briefcase = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.22, 0.28), caseMat);
+    briefcase.position.set(0.04, -0.54, 0.02);
+    briefcase.castShadow = true;
+    rightArm.add(briefcase);
+  }
   group.add(leftArm, rightArm);
 
   const headGroup = new THREE.Group();
-  headGroup.position.set(0, 1.52, 0);
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.145, 16, 14), skinMat);
+  headGroup.position.set(0, 1.54, 0);
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 14), skinMat);
   head.castShadow = true;
   const hair = new THREE.Mesh(
-    new THREE.SphereGeometry(0.152, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.58),
+    new THREE.SphereGeometry(0.168, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.6),
     hairMat
   );
-  hair.position.set(0, 0.02, -0.015);
-  hair.rotation.x = -0.18;
-  headGroup.add(head, hair);
+  hair.position.set(0, 0.022, -0.016);
+  hair.rotation.x = -0.22;
+
+  const browTuft = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), hairMat);
+  browTuft.scale.set(1.4, 0.55, 0.7);
+  browTuft.position.set(0, 0.12, 0.11);
+
+  [-0.052, 0.052].forEach((ex) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.02, 8, 8), eyeMat);
+    eye.position.set(ex, 0.018, 0.146);
+    headGroup.add(eye);
+  });
+  [-0.082, 0.082].forEach((cx) => {
+    const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), cheekMat);
+    cheek.scale.set(1, 0.65, 0.4);
+    cheek.position.set(cx, -0.025, 0.132);
+    headGroup.add(cheek);
+  });
+
+  headGroup.add(head, hair, browTuft);
   group.add(headGroup);
 
   return { group, leftLeg, rightLeg, leftArm, rightArm, headGroup };
@@ -288,10 +340,12 @@ interface BuildingSpec {
   width: number;
   depth: number;
   floors: number;
-  style: 'office' | 'brick';
+  style: 'office' | 'brick' | 'blue';
   accentColor: number;
   hasSolarRoof?: boolean;
   hasSpire?: boolean;
+  hasStripedAwning?: boolean;
+  dualHvac?: boolean;
   faceFront?: boolean;
 }
 
@@ -304,24 +358,24 @@ function createRealisticBuilding(
   const bGroup = new THREE.Group();
   bGroup.position.set(spec.x, 0, spec.z);
 
-  const floorHeight = 2.1;
-  const groundH = 2.6;
+  const floorHeight = 2.05;
+  const groundH = 2.55;
   const upperH = spec.floors * floorHeight;
 
   const trimMat = new THREE.MeshStandardMaterial({
-    color: spec.style === 'office' ? 0x334155 : 0x57534e,
-    roughness: 0.6,
-    metalness: 0.35,
+    color: spec.style === 'office' ? 0x334155 : spec.style === 'blue' ? 0x64748b : 0x7c2d12,
+    roughness: 0.55,
+    metalness: 0.25,
   });
   const concreteMat = new THREE.MeshStandardMaterial({
-    color: spec.style === 'office' ? 0xcbd5e1 : 0xd6d3d1,
-    roughness: 0.78,
+    color: spec.style === 'office' ? 0xf1f5f9 : spec.style === 'blue' ? 0xe2e8f0 : 0xede5dc,
+    roughness: 0.72,
     metalness: 0.08,
   });
   const accentMat = new THREE.MeshStandardMaterial({
     color: spec.accentColor,
     roughness: 0.42,
-    metalness: 0.3,
+    metalness: 0.25,
   });
 
   // 1. Concrete Foundation Plinth
@@ -355,13 +409,35 @@ function createRealisticBuilding(
 
   // Ground-floor awning / entrance canopy facing the street
   const frontSign = spec.faceFront === false ? -1 : 1;
-  const awning = new THREE.Mesh(
-    new THREE.BoxGeometry(spec.width * 0.88, 0.14, 0.85),
-    accentMat
-  );
-  awning.position.set(0, groundH + 0.08, frontSign * (spec.depth * 0.48 + 0.35));
-  awning.castShadow = true;
-  bGroup.add(awning);
+  if (spec.hasStripedAwning) {
+    const stripedMat = new THREE.MeshStandardMaterial({
+      map: textures.awningStriped,
+      roughness: 0.52,
+    });
+    const awningCount = 2;
+    for (let a = 0; a < awningCount; a++) {
+      const aw = new THREE.Mesh(
+        new THREE.BoxGeometry(spec.width * 0.38, 0.12, 0.92),
+        stripedMat
+      );
+      aw.position.set(
+        -spec.width * 0.24 + a * (spec.width * 0.48),
+        groundH + 0.02,
+        frontSign * (spec.depth * 0.48 + 0.36)
+      );
+      aw.rotation.x = frontSign * 0.28;
+      aw.castShadow = true;
+      bGroup.add(aw);
+    }
+  } else {
+    const awning = new THREE.Mesh(
+      new THREE.BoxGeometry(spec.width * 0.88, 0.14, 0.85),
+      accentMat
+    );
+    awning.position.set(0, groundH + 0.08, frontSign * (spec.depth * 0.48 + 0.35));
+    awning.castShadow = true;
+    bGroup.add(awning);
+  }
 
   // Structural corner columns on ground podium
   const colPositions = [
@@ -376,18 +452,27 @@ function createRealisticBuilding(
     bGroup.add(col);
   });
 
-  // 3. Upper Stories Main Tower with cloned scaled UV repeats
-  const baseTex = spec.style === 'office' ? textures.buildingOffice : textures.buildingBrick;
+  // 3. Upper Stories Main Tower
+  const baseTex =
+    spec.style === 'office'
+      ? textures.buildingOffice
+      : spec.style === 'blue'
+      ? textures.buildingBlue
+      : textures.buildingBrick;
   const baseEmissive =
-    spec.style === 'office' ? textures.buildingOfficeEmissive : textures.buildingBrickEmissive;
+    spec.style === 'office'
+      ? textures.buildingOfficeEmissive
+      : spec.style === 'blue'
+      ? textures.buildingBlueEmissive
+      : textures.buildingBrickEmissive;
 
   const wallMat = new THREE.MeshStandardMaterial({
     map: baseTex,
     emissive: 0xffffff,
     emissiveMap: baseEmissive,
-    emissiveIntensity: 0.2,
-    roughness: spec.style === 'office' ? 0.32 : 0.65,
-    metalness: spec.style === 'office' ? 0.42 : 0.1,
+    emissiveIntensity: 0.22,
+    roughness: spec.style === 'office' ? 0.3 : 0.62,
+    metalness: spec.style === 'office' ? 0.32 : 0.08,
   });
   windowMats.push(wallMat);
 
@@ -403,7 +488,7 @@ function createRealisticBuilding(
   // Projecting horizontal architectural cornice + recessed parapet
   const corniceY = 0.26 + groundH + upperH;
   const cornice = new THREE.Mesh(
-    new THREE.BoxGeometry(spec.width + 0.42, 0.28, spec.depth + 0.42),
+    new THREE.BoxGeometry(spec.width + 0.44, 0.28, spec.depth + 0.44),
     concreteMat
   );
   cornice.position.y = corniceY + 0.14;
@@ -412,49 +497,75 @@ function createRealisticBuilding(
 
   // Roof parapet rim + dark tar membrane
   const parapet = new THREE.Mesh(
-    new THREE.BoxGeometry(spec.width + 0.12, 0.48, spec.depth + 0.12),
-    trimMat
+    new THREE.BoxGeometry(spec.width + 0.12, 0.46, spec.depth + 0.12),
+    concreteMat
   );
-  parapet.position.y = corniceY + 0.42;
+  parapet.position.y = corniceY + 0.41;
   bGroup.add(parapet);
 
   const roofDeck = new THREE.Mesh(
-    new THREE.BoxGeometry(spec.width - 0.3, 0.52, spec.depth - 0.3),
+    new THREE.BoxGeometry(spec.width - 0.3, 0.5, spec.depth - 0.3),
     new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.9 })
   );
-  roofDeck.position.y = corniceY + 0.42;
+  roofDeck.position.y = corniceY + 0.41;
   bGroup.add(roofDeck);
 
   // 4. Stepped Setback / Elevator Penthouse + HVAC Chiller Units
-  const roofTopY = corniceY + 0.68;
-  const penthouse = new THREE.Mesh(
-    new THREE.BoxGeometry(spec.width * 0.42, 1.35, spec.depth * 0.42),
-    concreteMat
-  );
-  penthouse.position.set(-spec.width * 0.18, roofTopY + 0.67, -spec.depth * 0.12);
-  penthouse.castShadow = true;
-  bGroup.add(penthouse);
+  const roofTopY = corniceY + 0.66;
+  if (!spec.dualHvac) {
+    const penthouse = new THREE.Mesh(
+      new THREE.BoxGeometry(spec.width * 0.4, 1.25, spec.depth * 0.4),
+      concreteMat
+    );
+    penthouse.position.set(-spec.width * 0.18, roofTopY + 0.62, -spec.depth * 0.1);
+    penthouse.castShadow = true;
+    bGroup.add(penthouse);
 
-  // Accent fascia band on penthouse
-  const pentTrim = new THREE.Mesh(
-    new THREE.BoxGeometry(spec.width * 0.44, 0.2, spec.depth * 0.44),
-    accentMat
-  );
-  pentTrim.position.set(-spec.width * 0.18, roofTopY + 1.24, -spec.depth * 0.12);
-  bGroup.add(pentTrim);
+    const pentTrim = new THREE.Mesh(
+      new THREE.BoxGeometry(spec.width * 0.42, 0.18, spec.depth * 0.42),
+      accentMat
+    );
+    pentTrim.position.set(-spec.width * 0.18, roofTopY + 1.15, -spec.depth * 0.1);
+    bGroup.add(pentTrim);
+  }
 
-  // HVAC unit with spinning top fan
-  const hvacBox = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.65, 0.9), trimMat);
-  hvacBox.position.set(spec.width * 0.22, roofTopY + 0.32, spec.depth * 0.14);
-  bGroup.add(hvacBox);
+  // HVAC chiller unit(s) with spinning fan(s)
+  if (spec.dualHvac) {
+    const hvacHousing = new THREE.Mesh(new THREE.BoxGeometry(2.35, 1.15, 1.3), concreteMat);
+    hvacHousing.position.set(spec.width * 0.18, roofTopY + 0.55, 0.15);
+    hvacHousing.castShadow = true;
+    bGroup.add(hvacHousing);
 
-  const fanGroup = new THREE.Group();
-  fanGroup.position.set(spec.width * 0.22, roofTopY + 0.67, spec.depth * 0.14);
-  const fanBlade1 = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.03, 0.12), concreteMat);
-  const fanBlade2 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.03, 0.62), concreteMat);
-  fanGroup.add(fanBlade1, fanBlade2);
-  bGroup.add(fanGroup);
-  hvacFans.push(fanGroup);
+    [-0.56, 0.56].forEach((fx) => {
+      const fanRing = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.38, 0.38, 0.12, 16),
+        trimMat
+      );
+      fanRing.rotation.x = Math.PI / 2;
+      fanRing.position.set(spec.width * 0.18 + fx, roofTopY + 0.58, 0.82);
+      bGroup.add(fanRing);
+
+      const fanGroup = new THREE.Group();
+      fanGroup.position.set(spec.width * 0.18 + fx, roofTopY + 0.58, 0.84);
+      const fanBlade1 = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.1, 0.03), concreteMat);
+      const fanBlade2 = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.58, 0.03), concreteMat);
+      fanGroup.add(fanBlade1, fanBlade2);
+      bGroup.add(fanGroup);
+      hvacFans.push(fanGroup);
+    });
+  } else {
+    const hvacBox = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.65, 0.9), trimMat);
+    hvacBox.position.set(spec.width * 0.22, roofTopY + 0.32, spec.depth * 0.14);
+    bGroup.add(hvacBox);
+
+    const fanGroup = new THREE.Group();
+    fanGroup.position.set(spec.width * 0.22, roofTopY + 0.67, spec.depth * 0.14);
+    const fanBlade1 = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.03, 0.12), concreteMat);
+    const fanBlade2 = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.03, 0.62), concreteMat);
+    fanGroup.add(fanBlade1, fanBlade2);
+    bGroup.add(fanGroup);
+    hvacFans.push(fanGroup);
+  }
 
   // Optional Eco-Building Rooftop Solar Array
   if (spec.hasSolarRoof) {
@@ -462,15 +573,19 @@ function createRealisticBuilding(
       new THREE.BoxGeometry(spec.width * 0.44, 0.06, spec.depth * 0.34),
       new THREE.MeshStandardMaterial({ map: textures.solar, roughness: 0.2, metalness: 0.45 })
     );
-    pvRack.position.set(spec.width * 0.16, roofTopY + 0.28, -spec.depth * 0.2);
-    pvRack.rotation.x = 0.28;
+    pvRack.position.set(
+      spec.dualHvac ? -spec.width * 0.2 : spec.width * 0.16,
+      roofTopY + 0.34,
+      spec.dualHvac ? 0.25 : -spec.depth * 0.2
+    );
+    pvRack.rotation.x = 0.36;
     bGroup.add(pvRack);
   }
 
   // Optional Communication Spire
   if (spec.hasSpire) {
-    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.1, 3.2, 8), concreteMat);
-    mast.position.set(-spec.width * 0.18, roofTopY + 2.8, -spec.depth * 0.12);
+    const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.1, 3.0, 8), concreteMat);
+    mast.position.set(-spec.width * 0.18, roofTopY + 2.6, -spec.depth * 0.1);
     const beacon = new THREE.Mesh(
       new THREE.SphereGeometry(0.14, 10, 10),
       new THREE.MeshStandardMaterial({
@@ -479,7 +594,7 @@ function createRealisticBuilding(
         emissiveIntensity: 1.4,
       })
     );
-    beacon.position.set(-spec.width * 0.18, roofTopY + 4.42, -spec.depth * 0.12);
+    beacon.position.set(-spec.width * 0.18, roofTopY + 4.12, -spec.depth * 0.1);
     bGroup.add(mast, beacon);
   }
 
@@ -503,11 +618,11 @@ export function buildBusStation(textures: HeroTextures, isSoftwareGl: boolean): 
     bumpScale: 0.008,
   });
   const accentEmeraldMat = new THREE.MeshStandardMaterial({
-    color: 0x10b981,
-    roughness: 0.35,
-    metalness: 0.4,
-    emissive: 0x059669,
-    emissiveIntensity: 0.25,
+    color: 0x34d399,
+    roughness: 0.24,
+    metalness: 0.35,
+    emissive: 0x10b981,
+    emissiveIntensity: 1.05,
   });
   const teakMat = new THREE.MeshStandardMaterial({
     color: 0xb45309,
@@ -582,7 +697,7 @@ export function buildBusStation(textures: HeroTextures, isSoftwareGl: boolean): 
     piezoTiles.push({ mesh: tileMesh, mat: tileMat, baseY, glow: 0.24 });
   }
 
-  // 3. Structural Architectural Columns + Diagonal Bracing Gussets
+  // 3. Structural Architectural Columns + Glowing Cyan-Emerald LED Accent Strips + Cantilever Arms
   const columnXs = [-3.6, 0, 3.6];
   columnXs.forEach((cx) => {
     const colGroup = new THREE.Group();
@@ -598,8 +713,8 @@ export function buildBusStation(textures: HeroTextures, isSoftwareGl: boolean): 
     post.receiveShadow = true;
     colGroup.add(post);
 
-    const trim = new THREE.Mesh(new THREE.BoxGeometry(0.05, 2.7, 0.255), accentEmeraldMat);
-    trim.position.y = 1.5;
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(0.065, 2.78, 0.27), accentEmeraldMat);
+    trim.position.y = 1.52;
     colGroup.add(trim);
 
     const arm = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 2.75), steelDarkMat);
@@ -607,6 +722,11 @@ export function buildBusStation(textures: HeroTextures, isSoftwareGl: boolean): 
     arm.rotation.x = -0.055;
     arm.castShadow = true;
     colGroup.add(arm);
+
+    const armLed = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.05, 2.68), accentEmeraldMat);
+    armLed.position.set(0, 2.91, 1.12);
+    armLed.rotation.x = -0.055;
+    colGroup.add(armLed);
 
     // Angled steel tension strut under arm
     const strut = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.07, 1.15), brushedAluminumMat);
@@ -617,7 +737,7 @@ export function buildBusStation(textures: HeroTextures, isSoftwareGl: boolean): 
     group.add(colGroup);
   });
 
-  // 4. Sculpted Roof Canopy + Warm Timber Soffit Slats + Illuminated Textured Fascia
+  // 4. Sculpted Roof Canopy + Warm Timber Soffit Slats + Warm Amber Underside LED Glow + Textured Fascia
   const canopyFrame = new THREE.Mesh(new THREE.BoxGeometry(8.5, 0.11, 2.95), steelDarkMat);
   canopyFrame.position.set(0, 3.1, 0.08);
   canopyFrame.rotation.x = -0.055;
@@ -639,18 +759,26 @@ export function buildBusStation(textures: HeroTextures, isSoftwareGl: boolean): 
   group.add(canopyGlass);
 
   const canopyStripMat = new THREE.MeshStandardMaterial({
-    color: 0xe0f2fe,
-    emissive: 0x38bdf8,
-    emissiveIntensity: 0.75,
+    color: 0xfef3c7,
+    emissive: 0xf59e0b,
+    emissiveIntensity: 1.25,
     roughness: 0.2,
   });
-  const canopyStrip = new THREE.Mesh(new THREE.BoxGeometry(7.6, 0.035, 0.08), canopyStripMat);
-  canopyStrip.position.set(0, 3.01, 0.92);
+  const canopyStrip = new THREE.Mesh(new THREE.BoxGeometry(8.2, 0.06, 0.16), canopyStripMat);
+  canopyStrip.position.set(0, 2.98, 1.38);
   group.add(canopyStrip);
+
+  const canopyInnerStrip = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.04, 0.16), canopyStripMat);
+  canopyInnerStrip.position.set(0, 3.01, 0.45);
+  group.add(canopyInnerStrip);
+
+  const canopyWarmLight = new THREE.PointLight(0xffa726, 1.7, 6.2, 1.8);
+  canopyWarmLight.position.set(0, 2.75, -0.2);
+  group.add(canopyWarmLight);
 
   // Textured Station Name Fascia Sign
   const fasciaHousing = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.48, 0.16), steelDarkMat);
-  fasciaHousing.position.set(-0.95, 3.3, 1.44);
+  fasciaHousing.position.set(-0.95, 3.36, 1.44);
   fasciaHousing.castShadow = true;
   const fasciaSign = new THREE.Mesh(
     new THREE.PlaneGeometry(4.65, 0.4),
@@ -658,11 +786,11 @@ export function buildBusStation(textures: HeroTextures, isSoftwareGl: boolean): 
       map: textures.stationFascia,
       emissive: 0xffffff,
       emissiveMap: textures.stationFascia,
-      emissiveIntensity: 0.42,
+      emissiveIntensity: 0.55,
       roughness: 0.24,
     })
   );
-  fasciaSign.position.set(-0.95, 3.3, 1.525);
+  fasciaSign.position.set(-0.95, 3.36, 1.525);
   group.add(fasciaHousing, fasciaSign);
 
   // 5. Rear Architectural Glass Panels + Aluminum Mullion Frames + Spider Point Clamps
@@ -860,7 +988,7 @@ export function buildBusStation(textures: HeroTextures, isSoftwareGl: boolean): 
   fixedPanel.castShadow = true;
   group.add(fixedMount, fixedPanel);
 
-  // 9. Station Core Battery & Telemetry Cabinet (Right flank)
+  // 9. Station Core Battery & Telemetry Cabinet + Glowing Green RFID Proximity Reader Kiosk (Right flank)
   const coreBox = new THREE.Mesh(new THREE.BoxGeometry(0.64, 1.38, 0.44), steelDarkMat);
   coreBox.position.set(3.6, 0.73, -0.58);
   coreBox.castShadow = true;
@@ -886,6 +1014,31 @@ export function buildBusStation(textures: HeroTextures, isSoftwareGl: boolean): 
     group.add(bar);
     batteryBars.push(barMat);
   }
+
+  // Illuminated Green RFID Proximity Reader Kiosk flanking right bay
+  const rfidKiosk = new THREE.Group();
+  rfidKiosk.position.set(3.98, 0.04, 0.42);
+  rfidKiosk.rotation.y = 0.42;
+  const kioskBase = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.1, 0.36), steelDarkMat);
+  kioskBase.position.y = 0.05;
+  const kioskColumn = new THREE.Mesh(new THREE.BoxGeometry(0.38, 1.32, 0.24), steelDarkMat);
+  kioskColumn.position.y = 0.72;
+  kioskColumn.castShadow = true;
+  const kioskScreen = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.32, 0.48),
+    new THREE.MeshStandardMaterial({
+      map: textures.rfidReaderScreen,
+      emissive: 0xffffff,
+      emissiveMap: textures.rfidReaderScreen,
+      emissiveIntensity: 1.05,
+      roughness: 0.2,
+    })
+  );
+  kioskScreen.position.set(0, 1.02, 0.125);
+  const kioskRim = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.05, 0.26), accentEmeraldMat);
+  kioskRim.position.y = 1.39;
+  rfidKiosk.add(kioskBase, kioskColumn, kioskScreen, kioskRim);
+  group.add(rfidKiosk);
 
   // 10. ESP8266 2.4 GHz Local Wi-Fi Mast + Signal Rings
   const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.04, 1.05, 10), brushedAluminumMat);
@@ -946,12 +1099,16 @@ export function buildBusStation(textures: HeroTextures, isSoftwareGl: boolean): 
   }
 
   // 12. Commuters
-  const walkingPerson = createPersonModel(0xf59e0b, 0x1e3a8a, 0xd99b72, 0x0f766e);
+  const walkingPerson = createPersonModel(0xf59e0b, 0x1e3a8a, 0xd99b72, 0x0f766e, {
+    hairColor: 0x3b2214,
+  });
   walkingPerson.group.position.set(-2.3, 0.08, 1.08);
   walkingPerson.group.rotation.y = Math.PI / 2;
   group.add(walkingPerson.group);
 
-  const sittingModel = createPersonModel(0xec4899, 0x334155, 0xc6865c);
+  const sittingModel = createPersonModel(0xec4899, 0x334155, 0xc6865c, undefined, {
+    hairColor: 0x5c3416,
+  });
   sittingModel.group.position.set(-1.55, 0.2, -0.45);
   sittingModel.leftLeg.rotation.x = -Math.PI / 2.2;
   sittingModel.rightLeg.rotation.x = -Math.PI / 2.2;
@@ -965,13 +1122,17 @@ export function buildBusStation(textures: HeroTextures, isSoftwareGl: boolean): 
   sittingModel.group.add(phone);
   group.add(sittingModel.group);
 
-  const boardingPerson = createPersonModel(0x0ea5e9, 0x1e293b, 0xe0ac82, 0xf59e0b);
+  const boardingPerson = createPersonModel(0x0ea5e9, 0x1e293b, 0xe0ac82, 0xf59e0b, {
+    hairColor: 0xb45309,
+  });
   boardingPerson.group.position.set(1.75, 0.08, 0.25);
   boardingPerson.group.rotation.y = 0;
   group.add(boardingPerson.group);
 
   // Commuter inspecting the live PID screen before boarding
-  const waitingPerson = createPersonModel(0x6366f1, 0x0f172a, 0xd99b72);
+  const waitingPerson = createPersonModel(0x6366f1, 0x0f172a, 0xd99b72, undefined, {
+    hairColor: 0x18181b,
+  });
   waitingPerson.group.position.set(2.55, 0.08, -0.32);
   waitingPerson.group.rotation.y = Math.PI * 0.82;
   group.add(waitingPerson.group);
@@ -1038,12 +1199,13 @@ export function buildSmartBus(textures: HeroTextures, isSoftwareGl: boolean): Bu
     metalness: 0.28,
   });
   const windowMat = new THREE.MeshPhysicalMaterial({
-    color: 0x0f172a,
+    color: 0x93c5fd,
     roughness: 0.06,
-    metalness: 0.18,
+    metalness: 0.08,
     clearcoat: 1.0,
     transparent: true,
-    opacity: isSoftwareGl ? 0.72 : 0.64,
+    opacity: isSoftwareGl ? 0.34 : 0.28,
+    depthWrite: false,
   });
 
   // 1. Lower Sculpted Chassis + Vibrant Livery Side Cladding
@@ -1070,23 +1232,54 @@ export function buildSmartBus(textures: HeroTextures, isSoftwareGl: boolean): Bu
     chassisTiltGroup.add(liveryPlate);
   });
 
-  // 2. Upper Cabin Roof & Window Framing
-  const upperShape = createRoundedBoxShape(7.65, 1.34, 0.22);
-  const upperGeo = new THREE.ExtrudeGeometry(upperShape, {
-    depth: 2.12,
-    bevelEnabled: true,
-    bevelThickness: 0.06,
-    bevelSize: 0.06,
-    bevelSegments: 3,
-  });
-  upperGeo.center();
-  const upperBody = new THREE.Mesh(upperGeo, whiteUpperMat);
-  upperBody.position.set(-0.08, 2.2, 0);
-  upperBody.castShadow = true;
-  chassisTiltGroup.add(upperBody);
+  // 2. Open-Window Upper Cabin Frame (Roof Crown + Rear Bulkhead + Side Window Pillars so interior & passengers shine!)
+  const roofCrown = new THREE.Mesh(new THREE.BoxGeometry(7.82, 0.34, 2.3), whiteUpperMat);
+  roofCrown.position.set(-0.08, 2.74, 0);
+  roofCrown.castShadow = true;
+  chassisTiltGroup.add(roofCrown);
 
-  // Vivid Roofline Emerald + Gold Accent Stripe
-  const roofRibbon = new THREE.Mesh(new THREE.BoxGeometry(7.55, 0.13, 2.26), skyAccentMat);
+  const lowerSill = new THREE.Mesh(new THREE.BoxGeometry(7.8, 0.22, 2.28), whiteUpperMat);
+  lowerSill.position.set(-0.06, 1.69, 0);
+  chassisTiltGroup.add(lowerSill);
+
+  const rearWall = new THREE.Mesh(new THREE.BoxGeometry(0.18, 1.12, 2.26), whiteUpperMat);
+  rearWall.position.set(-3.88, 2.18, 0);
+  rearWall.castShadow = true;
+  chassisTiltGroup.add(rearWall);
+
+  // Warm illuminated interior cabin deck & ceiling light strip
+  const interiorDeck = new THREE.Mesh(
+    new THREE.BoxGeometry(7.2, 0.08, 1.98),
+    new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.7 })
+  );
+  interiorDeck.position.set(-0.15, 1.64, 0);
+  chassisTiltGroup.add(interiorDeck);
+
+  const interiorCeiling = new THREE.Mesh(
+    new THREE.BoxGeometry(7.35, 0.06, 2.02),
+    new THREE.MeshStandardMaterial({ color: 0xfef9c3, emissive: 0xfde68a, emissiveIntensity: 0.35 })
+  );
+  interiorCeiling.position.set(-0.15, 2.55, 0);
+  chassisTiltGroup.add(interiorCeiling);
+
+  // +Z Side Window Pillars
+  [-3.68, -1.63, 0.01, 1.65, 3.3, 3.74].forEach((px) => {
+    const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.96, 0.14), whiteUpperMat);
+    pillar.position.set(px, 2.18, 1.07);
+    pillar.castShadow = true;
+    chassisTiltGroup.add(pillar);
+  });
+
+  // Curb (-Z) Side Window Pillars framing doors & bays
+  [-3.68, -1.68, 0.04, 1.68, 3.3, 3.74].forEach((px) => {
+    const pillar = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.96, 0.14), whiteUpperMat);
+    pillar.position.set(px, 2.18, -1.07);
+    pillar.castShadow = true;
+    chassisTiltGroup.add(pillar);
+  });
+
+  // Vivid Roofline Accent Stripe + Amber Beltline
+  const roofRibbon = new THREE.Mesh(new THREE.BoxGeometry(7.55, 0.13, 2.32), skyAccentMat);
   roofRibbon.position.set(-0.08, 2.74, 0);
   chassisTiltGroup.add(roofRibbon);
 
@@ -1099,9 +1292,24 @@ export function buildSmartBus(textures: HeroTextures, isSoftwareGl: boolean): Bu
   frontBumper.position.set(3.96, 0.56, 0);
   const rearBumper = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.3, 2.32), darkTrimMat);
   rearBumper.position.set(-3.96, 0.56, 0);
-  const grille = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.34, 1.2), darkTrimMat);
-  grille.position.set(4.04, 0.78, 0);
+  const grille = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.36, 1.24), darkTrimMat);
+  grille.position.set(4.04, 0.84, 0);
   chassisTiltGroup.add(frontBumper, rearBumper, grille);
+
+  // Circular Glowing Cyan RFID Emblem centered on Front Nose Grille
+  const rfidBadgePlate = new THREE.Mesh(
+    new THREE.CircleGeometry(0.25, 24),
+    new THREE.MeshStandardMaterial({
+      map: textures.rfidBadge,
+      emissive: 0xffffff,
+      emissiveMap: textures.rfidBadge,
+      emissiveIntensity: 1.3,
+      roughness: 0.18,
+    })
+  );
+  rfidBadgePlate.rotation.y = Math.PI / 2;
+  rfidBadgePlate.position.set(4.09, 1.14, 0);
+  chassisTiltGroup.add(rfidBadgePlate);
 
   // Dark Wheel Arch Flanges over the 4 wheels
   [
@@ -1115,31 +1323,82 @@ export function buildSmartBus(textures: HeroTextures, isSoftwareGl: boolean): Bu
     chassisTiltGroup.add(arch);
   });
 
-  // 3. Interior Seats + Warm Cabin Ceiling Light Strip (visible through panoramic glazing!)
-  const seatMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.7 });
-  for (let s = 0; s < 5; s++) {
-    [-0.65, 0.65].forEach((sz) => {
-      const seat = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.58, 0.44), seatMat);
-      seat.position.set(-2.6 + s * 1.15, 1.85, sz);
-      chassisTiltGroup.add(seat);
-    });
-  }
+  // 3. Ergonomic L-Shaped Interior Seats + Warm Cabin Light Strip + Driver + 7 Cheerful Seated Passengers
+  const seatMat = new THREE.MeshStandardMaterial({ color: 0x0284c7, roughness: 0.65 });
   const interiorLightBar = new THREE.Mesh(
-    new THREE.BoxGeometry(6.4, 0.04, 0.24),
+    new THREE.BoxGeometry(6.6, 0.045, 0.28),
     new THREE.MeshStandardMaterial({
       color: 0xfef3c7,
       emissive: 0xfde68a,
-      emissiveIntensity: 0.9,
+      emissiveIntensity: 1.35,
       roughness: 0.2,
     })
   );
-  interiorLightBar.position.set(-0.2, 2.52, 0);
+  interiorLightBar.position.set(-0.15, 2.51, 0);
   chassisTiltGroup.add(interiorLightBar);
 
-  // 4. Panoramic Windshield + Twin Wipers + Side Windows with Pillars
-  const windshield = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.08, 1.98), windowMat);
-  windshield.position.set(3.81, 2.16, 0);
-  windshield.rotation.z = 0.09;
+  // Subtle warm interior backdrop divider along bus centerline so window passengers pop clearly
+  const centerAisleDivider = new THREE.Mesh(
+    new THREE.BoxGeometry(6.9, 0.72, 0.08),
+    new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.75 })
+  );
+  centerAisleDivider.position.set(-0.15, 1.98, 0.05);
+  chassisTiltGroup.add(centerAisleDivider);
+
+  // Bus Driver + Steering Wheel in Front Cabin
+  const driverModel = createPersonModel(0x0284c7, 0x1e293b, 0xd99b72, undefined, {
+    hairColor: 0x3b2214,
+  });
+  driverModel.group.position.set(3.22, 1.06, 0.46);
+  driverModel.group.rotation.y = Math.PI * 0.42;
+  driverModel.group.scale.setScalar(0.84);
+  driverModel.leftLeg.rotation.x = -Math.PI / 2.2;
+  driverModel.rightLeg.rotation.x = -Math.PI / 2.2;
+  driverModel.leftArm.rotation.x = -0.78;
+  driverModel.rightArm.rotation.x = -0.78;
+  chassisTiltGroup.add(driverModel.group);
+
+  const steeringRim = new THREE.Mesh(new THREE.TorusGeometry(0.16, 0.024, 8, 18), darkTrimMat);
+  steeringRim.position.set(3.56, 1.95, 0.48);
+  steeringRim.rotation.y = Math.PI / 2;
+  steeringRim.rotation.x = -0.35;
+  chassisTiltGroup.add(steeringRim);
+
+  // 7 Seated Passengers + Slim L-Shaped Seat Cushions/Backrests Behind Them
+  const passengers: THREE.Group[] = [];
+  const passengerConfigs: [number, number, number, number, number][] = [
+    [-2.95, 0.56, 0xf43f5e, 0xd99b72, 0x5c3416],
+    [-2.3, 0.56, 0x10b981, 0xe0ac82, 0x271911],
+    [-1.12, 0.56, 0xf59e0b, 0xc6865c, 0x3b2214],
+    [-0.45, 0.56, 0xec4899, 0xe8be9e, 0xb45309],
+    [0.52, 0.56, 0x38bdf8, 0xd99b72, 0x18181b],
+    [1.18, 0.56, 0xfbbf24, 0xc6865c, 0x271911],
+    [2.32, 0.56, 0xa855f7, 0xe0ac82, 0x5c3416],
+  ];
+  passengerConfigs.forEach(([px, pz, shirt, skin, hair]) => {
+    const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.1, 0.4), seatMat);
+    cushion.position.set(px + 0.04, 1.72, pz);
+    const backrest = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.42, 0.4), seatMat);
+    backrest.position.set(px - 0.16, 1.94, pz);
+    chassisTiltGroup.add(cushion, backrest);
+
+    const p = createPersonModel(shirt, 0x334155, skin, undefined, { hairColor: hair });
+    p.group.position.set(px, 1.06, pz);
+    p.group.rotation.y = Math.PI * 0.34;
+    p.group.scale.setScalar(0.84);
+    p.leftLeg.rotation.x = -Math.PI / 2.2;
+    p.rightLeg.rotation.x = -Math.PI / 2.2;
+    p.leftArm.rotation.x = -0.45;
+    p.rightArm.rotation.x = -0.45;
+    chassisTiltGroup.add(p.group);
+    passengers.push(p.group);
+  });
+
+  // 4. Panoramic Windshield + Twin Wipers + Clear Side Windows
+  const windshield = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.04, 2.02), windowMat);
+  windshield.position.set(3.81, 2.18, 0);
+  windshield.rotation.z = 0.08;
+  windshield.renderOrder = 2;
   chassisTiltGroup.add(windshield);
 
   [-0.45, 0.45].forEach((wz) => {
@@ -1149,17 +1408,19 @@ export function buildSmartBus(textures: HeroTextures, isSoftwareGl: boolean): Bu
     chassisTiltGroup.add(wiper);
   });
 
-  // Far-side windows (z = +1.13)
-  for (let w = 0; w < 4; w++) {
-    const win = new THREE.Mesh(new THREE.BoxGeometry(1.48, 0.88, 0.06), windowMat);
-    win.position.set(-2.45 + w * 1.64, 2.18, 1.13);
+  // Far/camera-side panoramic windows (z = +1.13)
+  [-2.66, -0.81, 0.83, 2.47].forEach((wx) => {
+    const win = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.88, 0.04), windowMat);
+    win.position.set(wx, 2.18, 1.13);
+    win.renderOrder = 2;
     chassisTiltGroup.add(win);
-  }
+  });
 
   // Curb-side windows (z = -1.13) leaving doorway bays clear
-  [-2.55, -0.82, 0.82].forEach((wx) => {
-    const win = new THREE.Mesh(new THREE.BoxGeometry(1.38, 0.88, 0.06), windowMat);
+  [-2.68, -0.84, 0.86].forEach((wx) => {
+    const win = new THREE.Mesh(new THREE.BoxGeometry(1.42, 0.88, 0.04), windowMat);
     win.position.set(wx, 2.18, -1.13);
+    win.renderOrder = 2;
     chassisTiltGroup.add(win);
   });
 
@@ -1169,7 +1430,7 @@ export function buildSmartBus(textures: HeroTextures, isSoftwareGl: boolean): Bu
     roughness: 0.1,
     metalness: 0.15,
     transparent: true,
-    opacity: 0.72,
+    opacity: 0.62,
   });
   const frontDoorLeft = new THREE.Mesh(new THREE.BoxGeometry(0.56, 1.92, 0.07), doorGlassMat);
   frontDoorLeft.position.set(2.26, 1.48, -1.16);
@@ -1230,9 +1491,9 @@ export function buildSmartBus(textures: HeroTextures, isSoftwareGl: boolean): Bu
   rfidTag.position.set(4.01, 1.14, -0.72);
   chassisTiltGroup.add(rfidTag);
 
-  // 8. Headlights + Volumetric Cones + Blinking Turn Indicators
+  // 8. Headlights + Feathered Cyan Volumetric Cones + Blinking Turn Indicators
   const headlightMat = new THREE.MeshStandardMaterial({
-    color: 0xfef08a,
+    color: 0xe0f2fe,
     emissive: 0xfef08a,
     emissiveIntensity: 1.5,
   });
@@ -1244,18 +1505,19 @@ export function buildSmartBus(textures: HeroTextures, isSoftwareGl: boolean): Bu
     lamp.position.set(4.04, 0.86, lz);
     chassisTiltGroup.add(lamp);
 
-    const coneGeo = new THREE.ConeGeometry(0.65, 3.4, 16, 1, true);
+    const coneGeo = new THREE.CylinderGeometry(0.14, 0.62, 4.0, 16, 1, true);
     const coneMat = new THREE.MeshBasicMaterial({
-      color: 0xfef3c7,
+      map: textures.headlightBeam,
+      color: 0x99f6e4,
       transparent: true,
-      opacity: 0.1,
+      opacity: 0.28,
       side: THREE.DoubleSide,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
     });
     const cone = new THREE.Mesh(coneGeo, coneMat);
-    cone.rotation.z = Math.PI / 2;
-    cone.position.set(5.72, 0.72, lz);
+    cone.rotation.z = Math.PI / 2 - 0.06;
+    cone.position.set(6.05, 0.66, lz);
     chassisTiltGroup.add(cone);
     headlightCones.push(cone);
   });
@@ -1296,7 +1558,7 @@ export function buildSmartBus(textures: HeroTextures, isSoftwareGl: boolean): Bu
     chassisTiltGroup.add(arm, mirror);
   });
 
-  // 11. 4 Articulated Detailed Alloy Wheels + Rotors & Calipers (mounted on `group` so chassis tilts on suspension!)
+  // 11. 4 Articulated Detailed Alloy Wheels + Rotors & Calipers
   const wheels: THREE.Group[] = [];
   const frontWheelPivots: THREE.Group[] = [];
 
@@ -1344,6 +1606,7 @@ export function buildSmartBus(textures: HeroTextures, isSoftwareGl: boolean): Bu
     rearDoorLeft,
     rearDoorRight,
     hvacFan,
+    passengers,
     shadowPlane,
   };
 }
@@ -1450,42 +1713,42 @@ export function buildCityCar(textures: HeroTextures, bodyColor: number): CarHand
 
 function createTree(scale: number, foliageTint: number): THREE.Group {
   const tree = new THREE.Group();
-  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6d3b1b, roughness: 0.92, metalness: 0.02 });
-  const leafMat1 = new THREE.MeshStandardMaterial({ color: foliageTint, roughness: 0.76, metalness: 0.02 });
+  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x7c4621, roughness: 0.9, metalness: 0.02 });
+  const leafMat1 = new THREE.MeshStandardMaterial({ color: foliageTint, roughness: 0.68, metalness: 0.02 });
   const leafMat2 = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(foliageTint).offsetHSL(0.03, 0.06, 0.08),
-    roughness: 0.72,
+    color: new THREE.Color(foliageTint).offsetHSL(0.025, 0.08, 0.09),
+    roughness: 0.64,
     metalness: 0.02,
   });
   const leafMat3 = new THREE.MeshStandardMaterial({
-    color: new THREE.Color(foliageTint).offsetHSL(-0.02, 0.04, -0.05),
-    roughness: 0.8,
+    color: new THREE.Color(foliageTint).offsetHSL(-0.02, 0.04, -0.06),
+    roughness: 0.72,
     metalness: 0.02,
   });
 
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.24, 1.85, 8), trunkMat);
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.25, 1.85, 10), trunkMat);
   trunk.position.y = 0.92;
   trunk.castShadow = true;
   tree.add(trunk);
 
   // Forked upper boughs
-  const branchL = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 0.95, 7), trunkMat);
+  const branchL = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 0.95, 8), trunkMat);
   branchL.position.set(-0.28, 1.82, 0.1);
   branchL.rotation.z = 0.48;
-  const branchR = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 0.9, 7), trunkMat);
+  const branchR = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.1, 0.9, 8), trunkMat);
   branchR.position.set(0.28, 1.78, -0.1);
   branchR.rotation.z = -0.45;
   tree.add(branchL, branchR);
 
   const crowns: [number, number, number, number, THREE.MeshStandardMaterial][] = [
-    [0, 2.52, 0, 1.06, leafMat1],
-    [0.58, 2.18, 0.34, 0.78, leafMat2],
-    [-0.54, 2.24, -0.3, 0.74, leafMat2],
-    [0.24, 2.68, -0.36, 0.68, leafMat3],
-    [-0.32, 2.02, 0.42, 0.66, leafMat3],
+    [0, 2.58, 0, 1.1, leafMat1],
+    [0.62, 2.22, 0.32, 0.82, leafMat2],
+    [-0.58, 2.28, -0.28, 0.78, leafMat2],
+    [0.24, 2.86, -0.34, 0.74, leafMat2],
+    [-0.32, 2.08, 0.44, 0.7, leafMat3],
   ];
   crowns.forEach(([cx, cy, cz, rad, mat]) => {
-    const c = new THREE.Mesh(new THREE.DodecahedronGeometry(rad, 1), mat);
+    const c = new THREE.Mesh(new THREE.SphereGeometry(rad, 16, 12), mat);
     c.position.set(cx, cy, cz);
     c.castShadow = true;
     tree.add(c);
@@ -1578,30 +1841,46 @@ export function buildEnvironment(textures: HeroTextures): EnvironmentHandles {
     crosswalkBeaconMats.push(beaconMat);
   });
 
-  // 3. RoadVolt Speed-Breaker Kinetic Strips across Bus Approach Lane
+  // 3. RoadVolt Speed-Breaker Kinetic Pad across Bus Approach Lane
   const roadVoltStrips: THREE.MeshStandardMaterial[] = [];
-  for (let i = 0; i < 3; i++) {
+  const padHousing = new THREE.Mesh(
+    new THREE.BoxGeometry(2.05, 0.055, 2.9),
+    new THREE.MeshStandardMaterial({ color: 0x181c22, roughness: 0.7, metalness: 0.2 })
+  );
+  padHousing.position.set(-4.85, 0.035, 1.6);
+  padHousing.receiveShadow = true;
+  group.add(padHousing);
+
+  const padPlate = new THREE.Mesh(
+    new THREE.PlaneGeometry(1.9, 2.74),
+    new THREE.MeshStandardMaterial({ map: textures.roadVoltPad, roughness: 0.48, metalness: 0.15 })
+  );
+  padPlate.rotation.x = -Math.PI / 2;
+  padPlate.position.set(-4.85, 0.064, 1.6);
+  group.add(padPlate);
+
+  for (let i = 0; i < 4; i++) {
     const stripMat = new THREE.MeshStandardMaterial({
-      color: 0xf59e0b,
-      emissive: 0xd97706,
-      emissiveIntensity: 0.3,
-      roughness: 0.35,
-      metalness: 0.4,
+      color: 0xfacc15,
+      emissive: 0xf59e0b,
+      emissiveIntensity: 0.35,
+      roughness: 0.3,
+      metalness: 0.35,
     });
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.065, 2.75), stripMat);
-    strip.position.set(-5.4 + i * 0.45, 0.045, 1.6);
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.025, 2.45), stripMat);
+    strip.position.set(-5.45 + i * 0.4, 0.068, 1.6);
     strip.castShadow = true;
     group.add(strip);
     roadVoltStrips.push(stripMat);
   }
 
-  // 4. Paved Station Plaza Sidewalk (textured concrete pavers + joint bump) + Granite Curb + Tactile Safety Edge
+  // 4. Paved Station Plaza Sidewalk (textured concrete pavers + joint bump) + Granite Curb + Continuous Tactile Safety Edge
   const sidewalkMat = new THREE.MeshStandardMaterial({
     map: textures.sidewalk,
     bumpMap: textures.sidewalkBump,
     bumpScale: 0.025,
-    roughness: 0.84,
-    metalness: 0.04,
+    roughness: 0.94,
+    metalness: 0.02,
   });
   const sidewalk = new THREE.Mesh(new THREE.BoxGeometry(72, 0.18, 9.6), sidewalkMat);
   sidewalk.position.set(0, 0.09, -4.8);
@@ -1616,8 +1895,8 @@ export function buildEnvironment(textures: HeroTextures): EnvironmentHandles {
   group.add(curb);
 
   const tactileStrip = new THREE.Mesh(
-    new THREE.BoxGeometry(19, 0.025, 0.3),
-    new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.55, metalness: 0.1 })
+    new THREE.BoxGeometry(36, 0.025, 0.32),
+    new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.5, metalness: 0.08 })
   );
   tactileStrip.position.set(0, 0.19, -0.25);
   tactileStrip.receiveShadow = true;
@@ -1649,9 +1928,9 @@ export function buildEnvironment(textures: HeroTextures): EnvironmentHandles {
   pylonGroup.add(rfidHead);
 
   const rfidBeaconMat = new THREE.MeshStandardMaterial({
-    color: 0x10b981,
-    emissive: 0x10b981,
-    emissiveIntensity: 0.85,
+    color: 0x38bdf8,
+    emissive: 0x0ea5e9,
+    emissiveIntensity: 0.9,
     roughness: 0.2,
   });
   const rfidEmitterFace = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.44, 0.05), rfidBeaconMat);
@@ -1666,7 +1945,7 @@ export function buildEnvironment(textures: HeroTextures): EnvironmentHandles {
   const rfidWaves: THREE.Mesh[] = [];
   for (let i = 0; i < 3; i++) {
     const waveMat = new THREE.MeshBasicMaterial({
-      color: 0x10b981,
+      color: 0x38bdf8,
       transparent: true,
       opacity: 0.55,
       side: THREE.DoubleSide,
@@ -1679,21 +1958,33 @@ export function buildEnvironment(textures: HeroTextures): EnvironmentHandles {
     rfidWaves.push(wave);
   }
 
-  // 6. Transit Departure Totem + Steel Bike Rack & Parked Colorful Bicycles + Smart Bins
+  // 6. Transit Departure Totem with Glowing Screen + Steel Bike Rack & Parked Bicycles
   const totemGroup = new THREE.Group();
-  totemGroup.position.set(6.2, 0.18, -0.65);
+  totemGroup.position.set(6.15, 0.18, -0.58);
+  totemGroup.rotation.y = 0.38;
   const totemBody = new THREE.Mesh(
-    new THREE.BoxGeometry(0.55, 2.75, 0.24),
+    new THREE.BoxGeometry(0.62, 2.75, 0.28),
     new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.3, metalness: 0.72 })
   );
   totemBody.position.y = 1.38;
   totemBody.castShadow = true;
   const totemCap = new THREE.Mesh(
-    new THREE.BoxGeometry(0.57, 0.42, 0.26),
-    new THREE.MeshStandardMaterial({ color: 0xf59e0b, roughness: 0.35 })
+    new THREE.BoxGeometry(0.64, 0.44, 0.3),
+    new THREE.MeshStandardMaterial({ color: 0xfacc15, roughness: 0.32 })
   );
   totemCap.position.y = 2.55;
-  totemGroup.add(totemBody, totemCap);
+  const totemScreenFace = new THREE.Mesh(
+    new THREE.PlaneGeometry(0.5, 1.34),
+    new THREE.MeshStandardMaterial({
+      map: textures.totemScreen,
+      emissive: 0xffffff,
+      emissiveMap: textures.totemScreen,
+      emissiveIntensity: 0.9,
+      roughness: 0.2,
+    })
+  );
+  totemScreenFace.position.set(0, 1.56, 0.145);
+  totemGroup.add(totemBody, totemCap, totemScreenFace);
   group.add(totemGroup);
 
   // Steel Bike Rack + 2 Parked Bicycles
@@ -1716,7 +2007,7 @@ export function buildEnvironment(textures: HeroTextures): EnvironmentHandles {
 
   // Solar Streetlamps along North & South Sidewalks
   const lampGlowMats: THREE.MeshStandardMaterial[] = [];
-  [-14.0, 7.6, 17.5].forEach((lx) => {
+  [-11.5, 7.8, 17.5].forEach((lx) => {
     const lampGroup = new THREE.Group();
     lampGroup.position.set(lx, 0.18, -4.8);
     const pole = new THREE.Mesh(
@@ -1749,15 +2040,15 @@ export function buildEnvironment(textures: HeroTextures): EnvironmentHandles {
     lampGlowMats.push(glowMat);
   });
 
-  // 7. Boulevard Trees & Marigold Flower Planters (clear of foreground Station & City View cameras!)
+  // 7. Boulevard Trees, Foreground Corner Shrubs & Marigold Flower Planters
   const trees: EnvironmentHandles['trees'] = [];
   const treeSpecs: [number, number, number, number][] = [
-    [-11.8, -6.2, 1.12, 0x22c55e],
-    [-6.4, -7.8, 0.96, 0x16a34a],
-    [7.2, -7.2, 1.18, 0x10b981],
-    [13.4, -6.5, 1.02, 0x4ade80],
-    [-17.8, 11.4, 1.08, 0x16a34a],
-    [18.2, 11.2, 1.12, 0x10b981],
+    [-19.5, -5.8, 1.15, 0x65c143],
+    [-6.4, -7.8, 0.96, 0x5ab83e],
+    [8.2, -5.6, 1.18, 0x6ac748],
+    [14.2, -6.5, 1.02, 0x58b43b],
+    [-17.8, 11.4, 1.08, 0x5ab83e],
+    [18.2, 11.2, 1.12, 0x6ac748],
   ];
   treeSpecs.forEach(([tx, tz, sc, col], idx) => {
     const t = createTree(sc, col);
@@ -1766,29 +2057,59 @@ export function buildEnvironment(textures: HeroTextures): EnvironmentHandles {
     trees.push({ group: t, phase: idx * 1.15 });
   });
 
-  [-5.2, 5.2].forEach((px) => {
+  // Foreground bottom-left decorative green shrubs along far sidewalk edge
+  const fgBushMat1 = new THREE.MeshStandardMaterial({ color: 0x68c444, roughness: 0.72 });
+  const fgBushMat2 = new THREE.MeshStandardMaterial({ color: 0x4ea334, roughness: 0.78 });
+  [
+    [-1.6, 7.65, 0.92],
+    [-0.35, 8.1, 0.76],
+  ].forEach(([bx, bz, bsc]) => {
+    const bushGroup = new THREE.Group();
+    bushGroup.position.set(bx, 0.18, bz);
+    [
+      [0, 0.45, 0, 0.62, fgBushMat1],
+      [-0.42, 0.32, 0.18, 0.44, fgBushMat2],
+      [0.38, 0.35, -0.14, 0.46, fgBushMat1],
+    ].forEach(([cx, cy, cz, rad, mat]) => {
+      const puff = new THREE.Mesh(
+        new THREE.SphereGeometry(rad as number, 14, 10),
+        mat as THREE.MeshStandardMaterial
+      );
+      puff.position.set(cx as number, cy as number, cz as number);
+      puff.castShadow = true;
+      bushGroup.add(puff);
+    });
+    bushGroup.scale.setScalar(bsc);
+    group.add(bushGroup);
+  });
+
+  // Raised Stone Planters with Bright Flowers (near brick cafe + right sidewalk next to totem)
+  [
+    [-14.2, -4.6],
+    [5.2, -2.55],
+  ].forEach(([px, pz]) => {
     const planter = new THREE.Mesh(
       new THREE.BoxGeometry(1.5, 0.42, 0.9),
       new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.78 })
     );
-    planter.position.set(px, 0.39, -3.7);
+    planter.position.set(px, 0.39, pz);
     planter.castShadow = true;
     const soil = new THREE.Mesh(
       new THREE.BoxGeometry(1.36, 0.06, 0.76),
       new THREE.MeshStandardMaterial({ color: 0x451a03, roughness: 0.95 })
     );
-    soil.position.set(px, 0.59, -3.7);
+    soil.position.set(px, 0.59, pz);
     group.add(planter, soil);
 
-    const bloomColors = [0xf59e0b, 0xf43f5e, 0xfbbf24, 0xec4899];
+    const bloomColors = [0xf59e0b, 0xf43f5e, 0xfbbf24, 0xec4899, 0x38bdf8];
     for (let b = 0; b < 5; b++) {
       const bush = new THREE.Mesh(
-        new THREE.DodecahedronGeometry(0.18, 0),
-        new THREE.MeshStandardMaterial({ color: 0x16a34a, roughness: 0.8 })
+        new THREE.SphereGeometry(0.18, 10, 8),
+        new THREE.MeshStandardMaterial({ color: 0x4ea334, roughness: 0.75 })
       );
-      bush.position.set(px - 0.46 + b * 0.23, 0.72, -3.7 + (b % 2 === 0 ? 0.1 : -0.1));
+      bush.position.set(px - 0.46 + b * 0.23, 0.72, pz + (b % 2 === 0 ? 0.1 : -0.1));
       const flower = new THREE.Mesh(
-        new THREE.SphereGeometry(0.08, 8, 8),
+        new THREE.SphereGeometry(0.085, 8, 8),
         new THREE.MeshStandardMaterial({ color: bloomColors[b % bloomColors.length], roughness: 0.5 })
       );
       flower.position.set(bush.position.x, 0.87, bush.position.z);
@@ -1796,17 +2117,119 @@ export function buildEnvironment(textures: HeroTextures): EnvironmentHandles {
     }
   });
 
+  // Lively Animated Sidewalk Commuters (left cafe stroll & right totem/crosswalk commuters)
+  const sidewalkWalkers: SidewalkWalkerHandle[] = [];
+  const walkerDefs: {
+    x: number;
+    z: number;
+    rangeX: number;
+    speed: number;
+    phase: number;
+    shirt: number;
+    pants: number;
+    skin: number;
+    backpack?: number;
+    hairColor?: number;
+    briefcaseColor?: number;
+  }[] = [
+    {
+      x: -11.4,
+      z: -2.5,
+      rangeX: 1.5,
+      speed: 0.65,
+      phase: 0.2,
+      shirt: 0x38bdf8,
+      pants: 0x1e293b,
+      skin: 0xd99b72,
+      backpack: 0xf59e0b,
+      hairColor: 0x271911,
+    },
+    {
+      x: -9.8,
+      z: -1.8,
+      rangeX: 1.2,
+      speed: 0.72,
+      phase: 2.6,
+      shirt: 0xfacc15,
+      pants: 0x0f766e,
+      skin: 0xe0ac82,
+      hairColor: 0x5c3416,
+    },
+    {
+      x: 4.9,
+      z: -1.1,
+      rangeX: 0.9,
+      speed: 0.68,
+      phase: 1.1,
+      shirt: 0xe11d48,
+      pants: 0x334155,
+      skin: 0xd99b72,
+      hairColor: 0x3b2214,
+    },
+    {
+      x: 7.45,
+      z: -1.9,
+      rangeX: 1.15,
+      speed: 0.78,
+      phase: 0.5,
+      shirt: 0xf59e0b,
+      pants: 0x1e3a8a,
+      skin: 0xe0ac82,
+      briefcaseColor: 0x92400e,
+      hairColor: 0x271911,
+    },
+    {
+      x: 9.0,
+      z: -1.2,
+      rangeX: 1.1,
+      speed: 0.7,
+      phase: 3.4,
+      shirt: 0xf472b6,
+      pants: 0x334155,
+      skin: 0xe8be9e,
+      hairColor: 0xf59e0b,
+    },
+  ];
+  walkerDefs.forEach((w) => {
+    const model = createPersonModel(w.shirt, w.pants, w.skin, w.backpack, {
+      hairColor: w.hairColor,
+      briefcaseColor: w.briefcaseColor,
+    });
+    model.group.position.set(w.x, 0.18, w.z);
+    group.add(model.group);
+    sidewalkWalkers.push({
+      model,
+      baseX: w.x,
+      baseZ: w.z,
+      rangeX: w.rangeX,
+      speed: w.speed,
+      phase: w.phase,
+    });
+  });
+
   // 8. REALISTIC MULTI-STORY URBAN BUILDINGS (North Plaza Row, Clear South Avenue Row >= z=21.5, & Skyline)
   const buildingWindowMats: THREE.MeshStandardMaterial[] = [];
   const hvacFans: THREE.Group[] = [];
 
   const buildingSpecs: BuildingSpec[] = [
-    // North Transit District (behind the bus station, framing the skyline & plaza)
-    { x: -19.5, z: -15.5, width: 7.4, depth: 6.2, floors: 4, style: 'brick', accentColor: 0x0f766e, hasSolarRoof: true },
-    { x: -9.8, z: -16.2, width: 8.2, depth: 6.8, floors: 6, style: 'office', accentColor: 0x0284c7, hasSolarRoof: true, hasSpire: true },
-    { x: 0.2, z: -16.8, width: 8.8, depth: 6.5, floors: 5, style: 'office', accentColor: 0x10b981, hasSolarRoof: true },
-    { x: 10.6, z: -15.8, width: 7.8, depth: 6.4, floors: 4, style: 'brick', accentColor: 0xf59e0b, hasSolarRoof: true },
-    { x: 20.6, z: -16.2, width: 8.4, depth: 6.8, floors: 7, style: 'office', accentColor: 0x6366f1, hasSpire: true },
+    // Far-left Blue Townhome + Striped-Awning Brick Corner Cafe + North Transit Skyline
+    { x: -22.2, z: -13.6, width: 5.4, depth: 5.2, floors: 3, style: 'blue', accentColor: 0xe2e8f0 },
+    {
+      x: -16.0,
+      z: -15.0,
+      width: 6.2,
+      depth: 5.8,
+      floors: 3,
+      style: 'brick',
+      accentColor: 0xdc2626,
+      hasSolarRoof: true,
+      hasStripedAwning: true,
+      dualHvac: true,
+    },
+    { x: -8.5, z: -16.0, width: 7.4, depth: 6.4, floors: 5, style: 'brick', accentColor: 0xf59e0b, hasSolarRoof: true },
+    { x: 0.2, z: -16.8, width: 8.2, depth: 6.5, floors: 6, style: 'office', accentColor: 0x0284c7, hasSolarRoof: true },
+    { x: 9.4, z: -15.8, width: 8.4, depth: 6.4, floors: 5, style: 'office', accentColor: 0x10b981, hasSolarRoof: true },
+    { x: 18.8, z: -16.2, width: 7.6, depth: 6.4, floors: 5, style: 'brick', accentColor: 0xf59e0b, hasSpire: true },
 
     // South Avenue Buildings (set back to z >= 21.8 so Station & City View cameras remain unobstructed)
     { x: -18.5, z: 21.8, width: 7.8, depth: 5.8, floors: 3, style: 'brick', accentColor: 0xe11d48, faceFront: false, hasSolarRoof: true },
@@ -1835,9 +2258,9 @@ export function buildEnvironment(textures: HeroTextures): EnvironmentHandles {
     metalness: 0,
   });
   const cloudPositions: [number, number, number, number][] = [
-    [-22, 16.5, -24, 0.32],
-    [1, 18.2, -28, 0.24],
-    [22, 15.8, -22, 0.38],
+    [-19, 10.8, -22, 0.32],
+    [1, 14.5, -28, 0.24],
+    [22, 13.0, -22, 0.38],
   ];
   cloudPositions.forEach(([cx, cy, cz, spd]) => {
     const cg = new THREE.Group();
@@ -1895,6 +2318,7 @@ export function buildEnvironment(textures: HeroTextures): EnvironmentHandles {
     hvacFans,
     clouds,
     trees,
+    sidewalkWalkers,
     sunGroup,
     sunBeams,
     lampGlowMats,

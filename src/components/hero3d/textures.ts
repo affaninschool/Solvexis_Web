@@ -17,7 +17,15 @@ export interface HeroTextures {
   buildingOfficeEmissive: THREE.CanvasTexture;
   buildingBrick: THREE.CanvasTexture;
   buildingBrickEmissive: THREE.CanvasTexture;
+  buildingBlue: THREE.CanvasTexture;
+  buildingBlueEmissive: THREE.CanvasTexture;
   buildingRetail: THREE.CanvasTexture;
+  roadVoltPad: THREE.CanvasTexture;
+  rfidBadge: THREE.CanvasTexture;
+  totemScreen: THREE.CanvasTexture;
+  rfidReaderScreen: THREE.CanvasTexture;
+  awningStriped: THREE.CanvasTexture;
+  headlightBeam: THREE.CanvasTexture;
   contactShadow: THREE.CanvasTexture;
   pidCanvas: HTMLCanvasElement;
   pidCtx: CanvasRenderingContext2D;
@@ -110,15 +118,15 @@ export function createSidewalkTexture(maxAnisotropy: number): THREE.CanvasTextur
   canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = '#DDE2E8';
+  ctx.fillStyle = '#A8B3C2';
   ctx.fillRect(0, 0, 512, 512);
 
-  // Modular architectural concrete paver tiles
+  // Modular architectural concrete paver tiles with crisp seams
   const step = 64;
   for (let y = 0; y < 512; y += step) {
     for (let x = 0; x < 512; x += step) {
-      const tone = ((x / step + y / step) % 2 === 0 ? 222 : 214) + ((x * 7 + y * 13) % 7);
-      ctx.fillStyle = `rgb(${tone}, ${tone + 3}, ${tone + 7})`;
+      const tone = ((x / step + y / step) % 2 === 0 ? 186 : 178) + ((x * 7 + y * 13) % 7);
+      ctx.fillStyle = `rgb(${tone}, ${tone + 4}, ${tone + 9})`;
       ctx.fillRect(x + 2, y + 2, step - 4, step - 4);
     }
   }
@@ -747,6 +755,190 @@ export function drawPidScreen(
   texture.needsUpdate = true;
 }
 
+export function createRoadVoltPadTexture(maxAnisotropy: number): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#181C22';
+  ctx.fillRect(0, 0, 512, 256);
+
+  // Molded rubber edge bevels
+  ctx.fillStyle = '#2B313B';
+  ctx.fillRect(0, 0, 512, 18);
+  ctx.fillRect(0, 238, 512, 18);
+
+  // 4 High-visibility amber-yellow kinetic grip pads with chevron ribs
+  for (let i = 0; i < 4; i++) {
+    const x = 32 + i * 120;
+    ctx.fillStyle = '#F59E0B';
+    ctx.fillRect(x, 30, 88, 196);
+
+    ctx.fillStyle = '#FDE047';
+    for (let ry = 42; ry < 210; ry += 32) {
+      ctx.fillRect(x + 8, ry, 72, 12);
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAnisotropy;
+  return tex;
+}
+
+export function createRfidBadgeTexture(maxAnisotropy: number): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#071B24';
+  ctx.beginPath();
+  ctx.arc(64, 64, 60, 0, Math.PI * 2);
+  ctx.fill();
+
+  const glow = ctx.createRadialGradient(64, 64, 8, 64, 64, 58);
+  glow.addColorStop(0, '#67E8F9');
+  glow.addColorStop(0.55, '#06B6D4');
+  glow.addColorStop(1, '#0F172A');
+  ctx.strokeStyle = glow;
+  ctx.lineWidth = 8;
+  ctx.stroke();
+
+  ctx.strokeStyle = '#ECFEFF';
+  ctx.lineCap = 'round';
+  [18, 30, 42].forEach((r, idx) => {
+    ctx.lineWidth = 5 - idx * 0.6;
+    ctx.beginPath();
+    ctx.arc(64, 64, r, -Math.PI * 0.35, Math.PI * 0.35);
+    ctx.stroke();
+  });
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.beginPath();
+  ctx.arc(52, 64, 6, 0, Math.PI * 2);
+  ctx.fill();
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAnisotropy;
+  return tex;
+}
+
+export function createTotemScreenTexture(maxAnisotropy: number): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#0B121B';
+  ctx.fillRect(0, 0, 256, 512);
+
+  ctx.fillStyle = '#1E293B';
+  ctx.fillRect(14, 18, 228, 56);
+  ctx.fillStyle = '#FBBF24';
+  ctx.font = 'bold 26px monospace';
+  ctx.fillText('BAY 01 · 24A', 28, 54);
+
+  // Clean horizontal telemetry rows
+  for (let i = 0; i < 6; i++) {
+    const y = 104 + i * 58;
+    ctx.fillStyle = '#13202F';
+    ctx.fillRect(18, y, 220, 42);
+    ctx.fillStyle = i === 0 ? '#34D399' : '#38BDF8';
+    ctx.fillRect(28, y + 12, i % 2 === 0 ? 150 : 112, 8);
+    ctx.fillStyle = '#94A3B8';
+    ctx.fillRect(28, y + 26, 84, 5);
+  }
+
+  ctx.fillStyle = '#0EA5E9';
+  ctx.fillRect(18, 464, 220, 26);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAnisotropy;
+  return tex;
+}
+
+export function createRfidReaderScreenTexture(maxAnisotropy: number): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 384;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#061518';
+  ctx.fillRect(0, 0, 256, 384);
+
+  ctx.strokeStyle = '#10B981';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(12, 12, 232, 360);
+
+  // Wireless wave arc symbol at top
+  ctx.strokeStyle = '#34D399';
+  ctx.lineWidth = 5;
+  [22, 38, 54].forEach((r) => {
+    ctx.beginPath();
+    ctx.arc(128, 118, r, -Math.PI * 0.78, -Math.PI * 0.22);
+    ctx.stroke();
+  });
+
+  // Glowing horizontal status bars
+  for (let i = 0; i < 4; i++) {
+    ctx.fillStyle = i < 3 ? '#34D399' : '#67E8F9';
+    ctx.fillRect(42, 162 + i * 42, 172, 20);
+  }
+
+  ctx.fillStyle = '#A7F3D0';
+  ctx.font = 'bold 18px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('RFID TAP', 128, 344);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAnisotropy;
+  return tex;
+}
+
+export function createStripedAwningTexture(maxAnisotropy: number): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d')!;
+
+  const stripes = 8;
+  const sw = 256 / stripes;
+  for (let i = 0; i < stripes; i++) {
+    ctx.fillStyle = i % 2 === 0 ? '#DC2626' : '#FEF3C7';
+    ctx.fillRect(i * sw, 0, sw, 128);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAnisotropy;
+  return tex;
+}
+
+export function createHeadlightBeamTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 64;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d')!;
+
+  const grad = ctx.createLinearGradient(0, 0, 0, 256);
+  grad.addColorStop(0, 'rgba(207, 250, 254, 0.85)');
+  grad.addColorStop(0.25, 'rgba(103, 232, 249, 0.42)');
+  grad.addColorStop(0.58, 'rgba(56, 189, 248, 0.12)');
+  grad.addColorStop(0.86, 'rgba(56, 189, 248, 0.02)');
+  grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 64, 256);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
 export function createAllHeroTextures(maxAnisotropy: number): HeroTextures {
   const road = createRoadTexture(maxAnisotropy);
   const roadBump = createRoadBumpTexture(maxAnisotropy);
@@ -759,25 +951,41 @@ export function createAllHeroTextures(maxAnisotropy: number): HeroTextures {
   const busLivery = createBusLiveryTexture(maxAnisotropy);
   const stationFascia = createStationFasciaTexture(maxAnisotropy);
   const routeMap = createRouteMapTexture(maxAnisotropy);
+  const roadVoltPad = createRoadVoltPadTexture(maxAnisotropy);
+  const rfidBadge = createRfidBadgeTexture(maxAnisotropy);
+  const totemScreen = createTotemScreenTexture(maxAnisotropy);
+  const rfidReaderScreen = createRfidReaderScreenTexture(maxAnisotropy);
+  const awningStriped = createStripedAwningTexture(maxAnisotropy);
+  const headlightBeam = createHeadlightBeamTexture();
 
   const officeTex = createBuildingTexturePair(
-    '#E2E8F0',
+    '#ECEEF2',
     '#475569',
-    '#1E3A5F',
-    '#7DD3FC',
+    '#2B5884',
+    '#93C5FD',
     6,
     6,
     11,
     maxAnisotropy
   );
   const brickTex = createBuildingTexturePair(
-    '#C97A57',
-    '#78350F',
-    '#1E293B',
+    '#D98057',
+    '#7C2D12',
+    '#1E3A5F',
     '#93C5FD',
     5,
     5,
     47,
+    maxAnisotropy
+  );
+  const blueTex = createBuildingTexturePair(
+    '#8AB4D8',
+    '#475569',
+    '#1E3A5F',
+    '#BFDBFE',
+    4,
+    3,
+    29,
     maxAnisotropy
   );
   const buildingRetail = createRetailStorefrontTexture(maxAnisotropy);
@@ -810,7 +1018,15 @@ export function createAllHeroTextures(maxAnisotropy: number): HeroTextures {
     buildingOfficeEmissive: officeTex.emissiveMap,
     buildingBrick: brickTex.map,
     buildingBrickEmissive: brickTex.emissiveMap,
+    buildingBlue: blueTex.map,
+    buildingBlueEmissive: blueTex.emissiveMap,
     buildingRetail,
+    roadVoltPad,
+    rfidBadge,
+    totemScreen,
+    rfidReaderScreen,
+    awningStriped,
+    headlightBeam,
     contactShadow,
     pidCanvas,
     pidCtx,
@@ -832,7 +1048,15 @@ export function createAllHeroTextures(maxAnisotropy: number): HeroTextures {
       officeTex.emissiveMap.dispose();
       brickTex.map.dispose();
       brickTex.emissiveMap.dispose();
+      blueTex.map.dispose();
+      blueTex.emissiveMap.dispose();
       buildingRetail.dispose();
+      roadVoltPad.dispose();
+      rfidBadge.dispose();
+      totemScreen.dispose();
+      rfidReaderScreen.dispose();
+      awningStriped.dispose();
+      headlightBeam.dispose();
       contactShadow.dispose();
       pidTexture.dispose();
     },

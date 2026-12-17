@@ -8,6 +8,7 @@ import { PageTab } from './types';
 import { Preloader } from './components/Preloader';
 import { Navbar } from './components/Navbar';
 import { Footer } from './components/Footer';
+import { OfflineIndicator } from './components/OfflineIndicator';
 import { HomeView } from './views/HomeView';
 import { ResearchView } from './views/ResearchView';
 import { SystemView } from './views/SystemView';
@@ -77,6 +78,7 @@ export default function App() {
       </main>
 
       <Footer onSelectTab={handleSelectTab} />
+      <OfflineIndicator />
     </div>
   );
 }

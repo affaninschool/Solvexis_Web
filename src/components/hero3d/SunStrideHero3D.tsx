@@ -30,7 +30,7 @@ interface CameraPreset {
 }
 
 const CAMERA_PRESETS: CameraPreset[] = [
-  { id: 'overview', label: 'Station', position: [9.6, 5.0, 12.6], target: [0.0, 1.9, -1.2] },
+  { id: 'overview', label: 'Station', position: [11.4, 5.4, 13.8], target: [-1.8, 2.1, -2.0] },
   { id: 'solar', label: 'SunTrack', position: [5.0, 6.4, 5.2], target: [0.85, 3.6, -2.4] },
   { id: 'rfid', label: 'RFID Gate', position: [-12.2, 3.8, 7.2], target: [-4.8, 1.4, 0.2] },
   { id: 'bay', label: 'Bus Bay', position: [5.4, 2.8, 6.0], target: [0.4, 1.5, -1.2] },
@@ -55,49 +55,49 @@ interface LightingStateConfig {
 
 const TIME_CONFIGS: Record<TimeOfDay, LightingStateConfig> = {
   morning: {
-    sunPos: [-19, 13.5, 14],
+    sunPos: [-15, 14.8, 16],
     sunOrbPos: [-24, 15.5, -34],
-    sunColor: 0xfff3d6,
-    sunIntensity: 2.35,
-    hemiSky: 0x9bd5ff,
-    hemiGround: 0x3b6e35,
-    hemiIntensity: 0.85,
-    zenith: 0x1d6fd6,
-    horizon: 0xddf2ff,
-    fog: 0xcde7fb,
-    windowEmissive: 0.14,
-    lampEmissive: 0.35,
-    headlightOpacity: 0.08,
+    sunColor: 0xfff1d6,
+    sunIntensity: 1.92,
+    hemiSky: 0x9cd8ff,
+    hemiGround: 0x4b7e3e,
+    hemiIntensity: 0.68,
+    zenith: 0x3898ec,
+    horizon: 0xdff2ff,
+    fog: 0xd2ebfc,
+    windowEmissive: 0.16,
+    lampEmissive: 0.45,
+    headlightOpacity: 0.26,
   },
   noon: {
     sunPos: [1.5, 25.0, 9.5],
     sunOrbPos: [2.0, 29.0, -28],
     sunColor: 0xffffff,
-    sunIntensity: 2.6,
+    sunIntensity: 2.05,
     hemiSky: 0xbae6fd,
     hemiGround: 0x4d7c41,
-    hemiIntensity: 0.96,
+    hemiIntensity: 0.72,
     zenith: 0x0284c7,
     horizon: 0xe0f2fe,
     fog: 0xd8effd,
-    windowEmissive: 0.06,
-    lampEmissive: 0.2,
-    headlightOpacity: 0.05,
+    windowEmissive: 0.08,
+    lampEmissive: 0.25,
+    headlightOpacity: 0.28,
   },
   golden: {
     sunPos: [21, 7.2, 12],
     sunOrbPos: [24, 7.6, -32],
     sunColor: 0xff9a44,
-    sunIntensity: 2.05,
+    sunIntensity: 1.8,
     hemiSky: 0xfdba74,
     hemiGround: 0x2c3b29,
-    hemiIntensity: 0.56,
+    hemiIntensity: 0.48,
     zenith: 0x312e81,
     horizon: 0xfdb97d,
     fog: 0xf6c58f,
     windowEmissive: 0.92,
     lampEmissive: 2.0,
-    headlightOpacity: 0.32,
+    headlightOpacity: 0.55,
   },
 };
 
@@ -289,7 +289,7 @@ export const SunStrideHero3D: React.FC = () => {
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.1;
+    renderer.toneMappingExposure = 1.02;
     renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
     renderer.setSize(width, height);
     renderer.shadowMap.enabled = !isSoftwareGl;
@@ -308,6 +308,7 @@ export const SunStrideHero3D: React.FC = () => {
     const pmremGenerator = new THREE.PMREMGenerator(renderer);
     const envTarget = pmremGenerator.fromScene(new RoomEnvironment(), 0.04);
     scene.environment = envTarget.texture;
+    scene.environmentIntensity = 0.52;
     pmremGenerator.dispose();
 
     // Atmospheric Sky Dome with Sun Disc Glow aligned to sun direction
@@ -450,11 +451,11 @@ export const SunStrideHero3D: React.FC = () => {
     // Animation State
     let frameId = 0;
     let disposed = false;
-    let simTime = 5.6; // Start as Bus 24A pulls in across RoadVolt & RFID gate
+    let simTime = 8.4; // Start as Bus 24A docks cleanly with doors open & orange sedan on left approach
     let lastClockMs = performance.now();
-    let prevBusX = -6.0;
-    let prevCar1X = 18;
-    let prevCar2X = -6;
+    let prevBusX = 0.25;
+    let prevCar1X = -14.0;
+    let prevCar2X = 6.0;
     let lastPidState = '';
 
     // Smooth current lighting values
@@ -590,7 +591,7 @@ export const SunStrideHero3D: React.FC = () => {
       });
       station.canopyStripMat.emissiveIntensity = THREE.MathUtils.damp(
         station.canopyStripMat.emissiveIntensity,
-        timeOfDayRef.current === 'golden' ? 1.55 : 0.72,
+        timeOfDayRef.current === 'golden' ? 1.55 : 1.08,
         dampLambda,
         rawDt
       );
@@ -785,6 +786,10 @@ export const SunStrideHero3D: React.FC = () => {
         m.emissiveIntensity = isBraking ? 2.2 : 0.65;
       });
 
+      bus.passengers.forEach((pGroup, idx) => {
+        pGroup.position.y = 1.06 + Math.sin(simTime * 3.0 + idx * 1.35) * 0.012;
+      });
+
       // Commuter boarding animation synced with docked open doors
       let bpZ = 0.25;
       let bpStride = 0;
@@ -888,7 +893,7 @@ export const SunStrideHero3D: React.FC = () => {
       // -----------------------------------------------------------------------
       // 5. OPPOSITE LANE TRAFFIC (2 COLORFUL STAGGERED EV CARS)
       // -----------------------------------------------------------------------
-      const car1Cycle = (simTime * 0.85) % 10;
+      const car1Cycle = (simTime * 0.85 + 9.21) % 10;
       const car1X = THREE.MathUtils.lerp(34, -34, car1Cycle / 10);
       carOrange.group.position.set(car1X, 0.025, 5.1);
       const car1Dx = car1X - prevCar1X;
@@ -940,6 +945,21 @@ export const SunStrideHero3D: React.FC = () => {
           12,
           rawDt
         );
+      });
+
+      // Strolling Sidewalk Commuters
+      environment.sidewalkWalkers.forEach((walker) => {
+        const arg = simTime * walker.speed + walker.phase;
+        const offset = Math.sin(arg) * walker.rangeX;
+        const dir = Math.cos(arg) >= 0 ? Math.PI / 2 : -Math.PI / 2;
+        const stride = simTime * 3.8 + walker.phase;
+        walker.model.group.position.x = walker.baseX + offset;
+        walker.model.group.position.y = 0.18 + Math.abs(Math.sin(stride)) * 0.02;
+        walker.model.group.rotation.y = dir;
+        walker.model.leftLeg.rotation.x = Math.sin(stride) * 0.4;
+        walker.model.rightLeg.rotation.x = -Math.sin(stride) * 0.4;
+        walker.model.leftArm.rotation.x = -Math.sin(stride) * 0.28;
+        walker.model.rightArm.rotation.x = Math.sin(stride) * 0.28;
       });
 
       // -----------------------------------------------------------------------

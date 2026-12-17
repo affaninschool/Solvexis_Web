@@ -2,6 +2,7 @@ import React from 'react';
 import { PageTab } from '../types';
 import { ArrowUpRight, Cpu, Radio, Sun } from 'lucide-react';
 import { SunStrideLogo } from './SunStrideLogo';
+import { FooterInstallOption } from './FooterInstallOption';
 
 interface FooterProps {
   onSelectTab: (tab: PageTab) => void;
@@ -190,12 +191,13 @@ export const Footer: React.FC<FooterProps> = ({ onSelectTab }) => {
           <div>
             © 2026 Solvexis Smart Station. All rights reserved.
           </div>
-          <div className="flex items-center gap-6">
+          <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-5">
             <span>ATL RESEARCH BENCH</span>
             <span>·</span>
             <span>PASSIVE RFID / HYBRID PV-PIEZO</span>
             <span>·</span>
             <span>PUBLIC MOBILITY LAB</span>
+            <FooterInstallOption />
           </div>
         </div>
       </div>
