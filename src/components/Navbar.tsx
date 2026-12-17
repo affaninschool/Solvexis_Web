@@ -69,26 +69,26 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onSelectTab, onReplay
       </div>
 
       {/* Main Navigation Bar */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2">
         {/* Brand Logo */}
         <div
           id="nav-brand-logo"
           onClick={() => handleNavClick('home')}
-          className="flex items-center gap-3 cursor-pointer group"
+          className="flex items-center gap-2 sm:gap-3 cursor-pointer group min-w-0"
         >
-          <div className="h-10 sm:h-11 px-1.5 rounded-lg bg-white border border-[#E2E4E8] flex items-center justify-center overflow-hidden group-hover:border-amber-400/80 transition-all shadow-xs shrink-0">
-            <SunStrideLogo size={36} zoom={1} />
+          <div className="h-9 sm:h-11 px-1.5 rounded-lg bg-white border border-[#E2E4E8] flex items-center justify-center overflow-hidden group-hover:border-amber-400/80 transition-all shadow-xs shrink-0">
+            <SunStrideLogo size={32} zoom={1} />
           </div>
-          <div className="flex flex-col">
-            <div className="flex items-center gap-1.5">
-              <span className="font-display font-bold text-sm sm:text-base xl:text-lg tracking-tight text-[#1A1A1A] whitespace-nowrap">
+          <div className="flex flex-col min-w-0">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="font-display font-bold text-[13px] min-[400px]:text-sm sm:text-base xl:text-lg tracking-tight text-[#1A1A1A] truncate">
                 SOLVEXIS SMART STATION
               </span>
-              <span className="text-[9px] font-mono uppercase bg-[#E2E4E8] text-[#374151] px-1.5 py-0.5 rounded font-medium">
+              <span className="hidden min-[420px]:inline-block text-[9px] font-mono uppercase bg-[#E2E4E8] text-[#374151] px-1.5 py-0.5 rounded font-medium shrink-0">
                 RESEARCH
               </span>
             </div>
-            <span className="text-[10px] text-[#374151] font-mono tracking-tight -mt-0.5 hidden sm:block">
+            <span className="text-[10px] text-[#374151] font-mono tracking-tight -mt-0.5 hidden sm:block truncate">
               Working ATL prototype: ESP8266 + RFID bus tracking + solar/piezo station power.
             </span>
           </div>
@@ -152,7 +152,7 @@ export const Navbar: React.FC<NavbarProps> = ({ activeTab, onSelectTab, onReplay
           <div className="text-[11px] font-mono font-semibold text-[#6B7280] uppercase tracking-wider px-2 pt-2">
             Main Sections
           </div>
-          <div className="grid grid-cols-1 gap-1">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
             {navItems.map((item) => {
               const isActive = activeTab === item.id;
               return (

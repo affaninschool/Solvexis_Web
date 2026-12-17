@@ -9,7 +9,7 @@ export const CORE_OFFLINE_ASSETS: readonly string[] = [
   '/apple-touch-icon.png',
   '/pwa-192x192.png',
   '/pwa-512x512.png',
-  '/assets/aistudio/Solvexis_Smart_Eco_Station_eb894e2f.png',
+  '/solvexis-logo.webp',
   '/assets/aistudio/SunStride_Smart_Station_-_Technical_Specification_e4cdbc10.pdf',
 ];
 

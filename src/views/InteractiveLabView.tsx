@@ -1,52 +1,66 @@
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { PageTab, BusData } from '../types';
 import { INITIAL_BUSES, SYSTEM_COMPONENTS } from '../data/projectData';
-import { 
-  Bus, 
-  Radio, 
-  Sun, 
-  Footprints, 
-  Cpu, 
-  Tv, 
-  BatteryCharging, 
-  Play, 
-  RotateCcw, 
-  CheckCircle2, 
-  Sliders, 
-  Link2, 
-  AlertTriangle, 
-  ArrowRight, 
-  ExternalLink, 
-  Sparkles, 
-  HelpCircle, 
-  Gauge, 
-  MapPin, 
-  Clock, 
-  ShieldCheck, 
-  ShieldAlert, 
-  X, 
-  Volume2, 
-  VolumeX, 
+import {
+  Bus,
+  Radio,
+  Sun,
+  Footprints,
+  Cpu,
+  Tv,
+  BatteryCharging,
+  Play,
+  Sliders,
+  Link2,
+  AlertTriangle,
+  ArrowRight,
+  ExternalLink,
+  HelpCircle,
+  Gauge,
+  Clock,
+  ShieldCheck,
+  ShieldAlert,
+  X,
+  Volume2,
+  VolumeX,
   Award,
-  Zap,
   Copy,
   Check,
   Share2,
   FileDown,
-  Calculator
+  Calculator,
+  CheckCircle2,
+  Sparkles,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
-import { EnergyLab } from '../components/EnergyLab';
-import { BenchtopDemoProof } from '../components/BenchtopDemoProof';
-import {
-  CircuitSchematicAndThumbnails,
-  CadBlueprintAndThumbnails,
-  BomAndWiringReference,
-} from '../components/CircuitAndCadVisuals';
 import { BusTrackingArena } from '../components/lab/BusTrackingArena';
-import { DualHarvestSchematic } from '../components/lab/DualHarvestSchematic';
 import { computeDualHarvestBalance } from '../utils/labPhysics';
 import { downloadOnePageSpecPdf } from '../utils/specPdfGenerator';
+
+const EnergyLab = lazy(() =>
+  import('../components/EnergyLab').then((m) => ({ default: m.EnergyLab }))
+);
+const BenchtopDemoProof = lazy(() =>
+  import('../components/BenchtopDemoProof').then((m) => ({ default: m.BenchtopDemoProof }))
+);
+const DualHarvestSchematic = lazy(() =>
+  import('../components/lab/DualHarvestSchematic').then((m) => ({ default: m.DualHarvestSchematic }))
+);
+const CircuitSchematicAndThumbnails = lazy(() =>
+  import('../components/CircuitAndCadVisuals').then((m) => ({
+    default: m.CircuitSchematicAndThumbnails,
+  }))
+);
+const CadBlueprintAndThumbnails = lazy(() =>
+  import('../components/CircuitAndCadVisuals').then((m) => ({
+    default: m.CadBlueprintAndThumbnails,
+  }))
+);
+const BomAndWiringReference = lazy(() =>
+  import('../components/CircuitAndCadVisuals').then((m) => ({
+    default: m.BomAndWiringReference,
+  }))
+);
 
 interface InteractiveLabViewProps {
   onSelectTab: (tab: PageTab) => void;
@@ -367,17 +381,17 @@ export const InteractiveLabView: React.FC<InteractiveLabViewProps> = ({
       {/* ========================================================================= */}
       {/* 1. COMPACT EXHIBITION TOP BAR (NO SCROLL REQUIRED) */}
       {/* ========================================================================= */}
-      <section className="bg-white border-b border-[#E2E4E8] py-2 px-4 sticky top-0 z-30 shadow-xs">
+      <section className="bg-white border-b border-[#E2E4E8] py-2.5 px-3 sm:px-4 shadow-xs">
         <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2.5">
           {/* Left: Brand & Telemetry Chip */}
-          <div className="flex items-center gap-2.5">
-            <div className="flex items-center gap-1.5">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-              <h1 className="text-base sm:text-lg font-bold font-display tracking-tight text-neutral-900">
-                SOLVEXIS SMART STATION INTERACTIVE LAB
+          <div className="flex items-center gap-2 min-w-0">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+              <h1 className="text-sm sm:text-lg font-bold font-display tracking-tight text-neutral-900 truncate">
+                SOLVEXIS INTERACTIVE LAB
               </h1>
             </div>
-            <div className="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-neutral-100 border border-neutral-300 text-[10px] font-mono font-semibold text-neutral-700">
+            <div className="hidden md:inline-flex items-center gap-1.5 px-2 py-0.5 rounded bg-neutral-100 border border-neutral-300 text-[10px] font-mono font-semibold text-neutral-700 shrink-0">
               <span className="text-emerald-700 font-bold">ESP8266-ATL-01</span>
               <span>•</span>
               <span className="text-amber-700">MFRC522</span>
@@ -386,11 +400,11 @@ export const InteractiveLabView: React.FC<InteractiveLabViewProps> = ({
             </div>
           </div>
 
-          {/* Center: Module Switcher Tabs */}
-          <div className="flex items-center gap-1 font-mono text-xs">
+          {/* Center: Module Switcher Tabs (2x2 clean grid on phones, inline on tablets/desktops) */}
+          <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 font-mono text-xs w-full lg:w-auto">
             {[
               { id: 'tracking', label: '01 / BUS TRACKING', icon: Bus },
-              { id: 'energy', label: '02 / ENERGY & HARVESTING', icon: Sun },
+              { id: 'energy', label: '02 / ENERGY LAB', icon: Sun },
               { id: 'builder', label: '03 / CIRCUIT', icon: Link2 },
               { id: 'explorer', label: '04 / CAD EXPLORER', icon: Cpu },
             ].map((mod) => {
@@ -401,14 +415,14 @@ export const InteractiveLabView: React.FC<InteractiveLabViewProps> = ({
                   key={mod.id}
                   id={`lab-tab-${mod.id}`}
                   onClick={() => setActiveModule(mod.id as any)}
-                  className={`flex items-center gap-1 px-2.5 py-1.5 rounded-md font-semibold text-[11px] transition-all cursor-pointer ${
+                  className={`flex items-center justify-center sm:justify-start gap-1 px-2 sm:px-2.5 py-1.5 rounded-md font-semibold text-[10px] sm:text-[11px] transition-all cursor-pointer min-w-0 ${
                     isActive
                       ? 'bg-neutral-900 text-white shadow-xs'
                       : 'bg-neutral-100 text-neutral-600 hover:bg-neutral-200'
                   }`}
                 >
-                  <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-amber-400' : 'text-neutral-500'}`} />
-                  <span>{mod.label}</span>
+                  <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-amber-400' : 'text-neutral-500'}`} />
+                  <span className="truncate">{mod.label}</span>
                 </button>
               );
             })}
@@ -611,7 +625,9 @@ export const InteractiveLabView: React.FC<InteractiveLabViewProps> = ({
             </div>
 
             {/* 30-SEC BENCHTOP PROTOTYPE DEMO REEL */}
-            <BenchtopDemoProof />
+            <Suspense fallback={null}>
+              <BenchtopDemoProof />
+            </Suspense>
           </div>
         )}
 
@@ -621,7 +637,15 @@ export const InteractiveLabView: React.FC<InteractiveLabViewProps> = ({
         {activeModule === 'energy' && (
           <div className="space-y-6">
             {/* 1. PRIMARY EXPERIENCE: SOLVEXIS SMART STATION ENERGY LAB */}
-            <EnergyLab />
+            <Suspense
+              fallback={
+                <div className="rounded-xl border border-[#E2E4E8] bg-white p-8 font-mono text-xs text-[#6B7280] text-center">
+                  Loading Energy Lab...
+                </div>
+              }
+            >
+              <EnergyLab />
+            </Suspense>
 
             {/* 2. SUPPLEMENTARY DUAL-HARVESTING AMBIENT YIELD CALCULATOR */}
             <div className="bg-white rounded-2xl border border-[#E2E4E8] p-4 sm:p-5 shadow-xs space-y-4">
@@ -681,14 +705,16 @@ export const InteractiveLabView: React.FC<InteractiveLabViewProps> = ({
               </div>
 
               {/* Live Dual-Harvesting Energy Schematic */}
-              <DualHarvestSchematic
-                solarPct={solarIrradiance}
-                stepsPct={footTraffic}
-                solarWatts={solarOutputWatts}
-                piezoWatts={piezoOutputWatts}
-                netWatts={netEnergyBalanceWatts}
-                isTabHidden={isTabHidden}
-              />
+              <Suspense fallback={null}>
+                <DualHarvestSchematic
+                  solarPct={solarIrradiance}
+                  stepsPct={footTraffic}
+                  solarWatts={solarOutputWatts}
+                  piezoWatts={piezoOutputWatts}
+                  netWatts={netEnergyBalanceWatts}
+                  isTabHidden={isTabHidden}
+                />
+              </Suspense>
 
               {/* Controls and Yield Grid */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
@@ -942,10 +968,12 @@ export const InteractiveLabView: React.FC<InteractiveLabViewProps> = ({
             </div>
 
             {/* Live Circuit Schematic + Preview Thumbnails */}
-            <CircuitSchematicAndThumbnails
-              connectedPairs={connectedPairs}
-              onQuickHighlight={([from, to]) => toggleConnection(from, to)}
-            />
+            <Suspense fallback={null}>
+              <CircuitSchematicAndThumbnails
+                connectedPairs={connectedPairs}
+                onQuickHighlight={([from, to]) => toggleConnection(from, to)}
+              />
+            </Suspense>
 
             {/* Node Matrix Grid */}
             <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
@@ -1021,7 +1049,9 @@ export const InteractiveLabView: React.FC<InteractiveLabViewProps> = ({
             </div>
 
             {/* Bill of Materials & ESP8266 Wiring Pinout Reference */}
-            <BomAndWiringReference />
+            <Suspense fallback={null}>
+              <BomAndWiringReference />
+            </Suspense>
           </div>
         )}
 
@@ -1033,10 +1063,12 @@ export const InteractiveLabView: React.FC<InteractiveLabViewProps> = ({
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
               {/* Visual CAD Blueprint + 5 Subsystem Thumbnails (Left 7 Cols) */}
               <div className="lg:col-span-7">
-                <CadBlueprintAndThumbnails
-                  selectedId={explorerComponentId}
-                  onSelectComponent={setExplorerComponentId}
-                />
+                <Suspense fallback={null}>
+                  <CadBlueprintAndThumbnails
+                    selectedId={explorerComponentId}
+                    onSelectComponent={setExplorerComponentId}
+                  />
+                </Suspense>
               </div>
 
               {/* Subsystem Specifications Card (Right 5 Cols) */}
@@ -1099,7 +1131,9 @@ export const InteractiveLabView: React.FC<InteractiveLabViewProps> = ({
               </div>
             </div>
 
-            <BomAndWiringReference />
+            <Suspense fallback={null}>
+              <BomAndWiringReference />
+            </Suspense>
           </div>
         )}
       </main>

@@ -13,16 +13,15 @@ export const Preloader: React.FC<PreloaderProps> = ({ onComplete }) => {
   const [isCompleted, setIsCompleted] = useState<boolean>(false);
 
   const initSteps = [
-    { text: 'POWER SYSTEM ........ OK', delay: 400 },
-    { text: 'ENERGY INPUT ........ OK', delay: 900 },
-    { text: 'RFID SYSTEM ......... OK', delay: 1400 },
-    { text: 'DATA SYSTEM ......... OK', delay: 1900 },
-    { text: 'INTERFACE ........... OK', delay: 2400 },
-    { text: 'SYSTEM ONLINE', delay: 2900 },
+    { text: 'POWER SYSTEM ........ OK', delay: 220 },
+    { text: 'ENERGY INPUT ........ OK', delay: 500 },
+    { text: 'RFID SYSTEM ......... OK', delay: 800 },
+    { text: 'DATA SYSTEM ......... OK', delay: 1100 },
+    { text: 'INTERFACE ........... OK', delay: 1400 },
+    { text: 'SYSTEM ONLINE', delay: 1700 },
   ];
 
   useEffect(() => {
-    // Step timer sequence
     const timers: NodeJS.Timeout[] = [];
 
     initSteps.forEach((item, index) => {
@@ -37,9 +36,9 @@ export const Preloader: React.FC<PreloaderProps> = ({ onComplete }) => {
       setIsCompleted(true);
       const exitTimer = setTimeout(() => {
         onComplete();
-      }, 700);
+      }, 450);
       timers.push(exitTimer);
-    }, 3800);
+    }, 2200);
     timers.push(completionTimer);
 
     return () => {
@@ -97,12 +96,47 @@ export const Preloader: React.FC<PreloaderProps> = ({ onComplete }) => {
             </motion.div>
 
             {/* Technical Interactive Schematic Visual */}
-            <div className="w-full h-44 md:h-52 bg-[#12161f] border border-neutral-800 rounded-lg relative overflow-hidden p-4 mb-8 flex items-center justify-between">
+            <div className="w-full h-40 sm:h-48 bg-[#12161f] border border-neutral-800 rounded-lg relative overflow-hidden p-2.5 sm:p-4 mb-6 sm:mb-8 flex items-center justify-between gap-2">
               {/* Background grid */}
               <div className="absolute inset-0 bg-tech-grid-dark opacity-30 pointer-events-none" />
 
+              {/* Energy converge signal SVG lines anchored cleanly behind node cards */}
+              <svg
+                className="absolute inset-0 w-full h-full z-0 pointer-events-none"
+                viewBox="0 0 400 160"
+                preserveAspectRatio="none"
+              >
+                {/* Solar Line */}
+                <path
+                  d="M 80 42 L 200 80"
+                  fill="none"
+                  stroke={step >= 2 ? '#fbbf24' : '#374151'}
+                  strokeWidth="1.5"
+                  strokeDasharray={step >= 2 ? '4 3' : 'none'}
+                  className={step >= 2 ? 'animate-signal-flow' : ''}
+                />
+                {/* Piezo Line */}
+                <path
+                  d="M 80 118 L 200 80"
+                  fill="none"
+                  stroke={step >= 2 ? '#22d3ee' : '#374151'}
+                  strokeWidth="1.5"
+                  strokeDasharray={step >= 2 ? '4 3' : 'none'}
+                  className={step >= 2 ? 'animate-signal-flow' : ''}
+                />
+                {/* Bus RFID Line */}
+                <path
+                  d="M 320 80 L 200 80"
+                  fill="none"
+                  stroke={step >= 3 ? '#34d399' : '#374151'}
+                  strokeWidth="1.5"
+                  strokeDasharray={step >= 3 ? '4 3' : 'none'}
+                  className={step >= 3 ? 'animate-signal-flow' : ''}
+                />
+              </svg>
+
               {/* Left Column: Energy Inputs */}
-              <div className="flex flex-col gap-6 z-10">
+              <div className="flex flex-col gap-4 sm:gap-6 z-10">
                 {/* Solar Source */}
                 <motion.div
                   initial={{ opacity: 0.3 }}
@@ -111,10 +145,10 @@ export const Preloader: React.FC<PreloaderProps> = ({ onComplete }) => {
                     scale: step >= 1 ? [1, 1.05, 1] : 1,
                   }}
                   transition={{ duration: 0.4 }}
-                  className="flex items-center gap-2.5 bg-neutral-900/80 border border-neutral-700/60 px-2.5 py-1.5 rounded"
+                  className="flex items-center gap-1.5 sm:gap-2.5 bg-neutral-900/95 border border-neutral-700/60 px-2 sm:px-2.5 py-1.5 rounded"
                 >
-                  <Sun className={`w-4 h-4 ${step >= 1 ? 'text-amber-400' : 'text-neutral-500'}`} />
-                  <div className="text-[11px] leading-tight">
+                  <Sun className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${step >= 1 ? 'text-amber-400' : 'text-neutral-500'}`} />
+                  <div className="text-[10px] sm:text-[11px] leading-tight">
                     <span className="text-neutral-400 block">SOLAR PV</span>
                     <span className="text-[9px] text-amber-400/90">{step >= 1 ? 'HARVESTING' : 'IDLE'}</span>
                   </div>
@@ -128,10 +162,10 @@ export const Preloader: React.FC<PreloaderProps> = ({ onComplete }) => {
                     scale: step >= 2 ? [1, 1.05, 1] : 1,
                   }}
                   transition={{ duration: 0.4 }}
-                  className="flex items-center gap-2.5 bg-neutral-900/80 border border-neutral-700/60 px-2.5 py-1.5 rounded"
+                  className="flex items-center gap-1.5 sm:gap-2.5 bg-neutral-900/95 border border-neutral-700/60 px-2 sm:px-2.5 py-1.5 rounded"
                 >
-                  <Footprints className={`w-4 h-4 ${step >= 2 ? 'text-cyan-400' : 'text-neutral-500'}`} />
-                  <div className="text-[11px] leading-tight">
+                  <Footprints className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${step >= 2 ? 'text-cyan-400' : 'text-neutral-500'}`} />
+                  <div className="text-[10px] sm:text-[11px] leading-tight">
                     <span className="text-neutral-400 block">PIEZO MATRIX</span>
                     <span className="text-[9px] text-cyan-400/90">{step >= 2 ? 'KINETIC READY' : 'IDLE'}</span>
                   </div>
@@ -139,50 +173,19 @@ export const Preloader: React.FC<PreloaderProps> = ({ onComplete }) => {
               </div>
 
               {/* Center Schematic: Station Hub */}
-              <div className="relative z-10 flex flex-col items-center justify-center">
-                {/* Energy converge signal SVG lines */}
-                <svg className="absolute w-48 h-32 -z-1 pointer-events-none" viewBox="0 0 192 128">
-                  {/* Solar Line */}
-                  <path
-                    d="M 10 32 L 96 64"
-                    fill="none"
-                    stroke={step >= 2 ? '#fbbf24' : '#374151'}
-                    strokeWidth="1.5"
-                    strokeDasharray={step >= 2 ? '4 3' : 'none'}
-                    className={step >= 2 ? 'animate-signal-flow' : ''}
-                  />
-                  {/* Piezo Line */}
-                  <path
-                    d="M 10 96 L 96 64"
-                    fill="none"
-                    stroke={step >= 2 ? '#22d3ee' : '#374151'}
-                    strokeWidth="1.5"
-                    strokeDasharray={step >= 2 ? '4 3' : 'none'}
-                    className={step >= 2 ? 'animate-signal-flow' : ''}
-                  />
-                  {/* Bus RFID Line */}
-                  <path
-                    d="M 180 64 L 96 64"
-                    fill="none"
-                    stroke={step >= 3 ? '#34d399' : '#374151'}
-                    strokeWidth="1.5"
-                    strokeDasharray={step >= 3 ? '4 3' : 'none'}
-                    className={step >= 3 ? 'animate-signal-flow' : ''}
-                  />
-                </svg>
-
+              <div className="relative z-10 flex flex-col items-center justify-center shrink-0">
                 {/* Central Station Graphic Box */}
                 <motion.div
                   animate={{
                     borderColor: step >= 4 ? '#34d399' : '#374151',
                     boxShadow: step >= 5 ? '0 0 20px rgba(52, 211, 153, 0.2)' : 'none',
                   }}
-                  className="w-24 h-24 rounded-lg bg-[#0e121a] border-2 flex flex-col items-center justify-center p-2 text-center relative"
+                  className="w-[74px] h-[74px] sm:w-24 sm:h-24 rounded-lg bg-[#0e121a] border-2 flex flex-col items-center justify-center p-1.5 sm:p-2 text-center relative"
                 >
-                  <Cpu className={`w-6 h-6 mb-1 ${step >= 4 ? 'text-emerald-400' : 'text-neutral-500'}`} />
-                  <span className="text-[10px] font-bold text-white tracking-wider">STATION</span>
-                  <span className="text-[8px] text-neutral-400 mt-0.5">
-                    {step >= 5 ? 'ACTIVE INTERFACE' : 'BOOTING'}
+                  <Cpu className={`w-5 h-5 sm:w-6 sm:h-6 mb-1 ${step >= 4 ? 'text-emerald-400' : 'text-neutral-500'}`} />
+                  <span className="text-[9px] sm:text-[10px] font-bold text-white tracking-wider">STATION</span>
+                  <span className="text-[7px] sm:text-[8px] text-neutral-400 mt-0.5">
+                    {step >= 5 ? 'ACTIVE' : 'BOOTING'}
                   </span>
 
                   {/* Radiating pulse ring when RFID active */}
@@ -193,7 +196,7 @@ export const Preloader: React.FC<PreloaderProps> = ({ onComplete }) => {
               </div>
 
               {/* Right Column: Approaching Bus & RFID */}
-              <div className="flex flex-col gap-6 z-10 items-end">
+              <div className="flex flex-col gap-4 sm:gap-6 z-10 items-end">
                 <motion.div
                   initial={{ opacity: 0.3, x: 10 }}
                   animate={{
@@ -201,13 +204,13 @@ export const Preloader: React.FC<PreloaderProps> = ({ onComplete }) => {
                     x: step >= 3 ? 0 : 10,
                   }}
                   transition={{ duration: 0.4 }}
-                  className="flex items-center gap-2.5 bg-neutral-900/80 border border-neutral-700/60 px-2.5 py-1.5 rounded"
+                  className="flex items-center gap-1.5 sm:gap-2.5 bg-neutral-900/95 border border-neutral-700/60 px-2 sm:px-2.5 py-1.5 rounded"
                 >
-                  <div className="text-[11px] text-right leading-tight">
+                  <div className="text-[10px] sm:text-[11px] text-right leading-tight">
                     <span className="text-neutral-400 block">TRANSIT BUS</span>
                     <span className="text-[9px] text-emerald-400/90">{step >= 3 ? 'APPROACHING' : 'STANDBY'}</span>
                   </div>
-                  <Radio className={`w-4 h-4 ${step >= 3 ? 'text-emerald-400' : 'text-neutral-500'}`} />
+                  <Radio className={`w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0 ${step >= 3 ? 'text-emerald-400' : 'text-neutral-500'}`} />
                 </motion.div>
 
                 {/* RFID Tag Status */}

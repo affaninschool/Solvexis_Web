@@ -21,7 +21,7 @@ export const SunStrideLogo: React.FC<SunStrideLogoProps> = ({
 
   return (
     <img
-      src="/assets/aistudio/Solvexis_Smart_Eco_Station_eb894e2f.png"
+      src="/solvexis-logo.webp"
       alt="Solvexis Smart Station Official Logo"
       style={dimensionStyle}
       className={`inline-block object-contain shrink-0 rounded-md transition-transform ${

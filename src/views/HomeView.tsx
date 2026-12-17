@@ -1,32 +1,32 @@
-import React, { useState, useEffect } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { PageTab } from '../types';
-import { 
-  ArrowRight, 
-  Radio, 
-  Sun, 
-  Footprints, 
-  Cpu, 
-  Tv, 
-  BatteryCharging, 
-  Bus, 
-  Users, 
-  CheckCircle2, 
-  Activity,
-  Layers,
+import {
+  ArrowRight,
+  Radio,
+  Sun,
+  Footprints,
+  Cpu,
+  Tv,
+  BatteryCharging,
+  Users,
+  CheckCircle2,
   ArrowDown,
   Sparkles,
   Play,
-  Compass,
   Mail,
   Building2,
   ExternalLink,
-  GraduationCap
+  GraduationCap,
 } from 'lucide-react';
-import { motion } from 'motion/react';
 import { SunStrideLogo } from '../components/SunStrideLogo';
-import { ProjectTourModal } from '../components/ProjectTourModal';
-import { SunStrideHero3D } from '../components/hero3d/SunStrideHero3D';
 import { PROJECT_CONTACT } from '../data/projectData';
+
+const SunStrideHero3D = lazy(() =>
+  import('../components/hero3d/SunStrideHero3D').then((m) => ({ default: m.SunStrideHero3D }))
+);
+const ProjectTourModal = lazy(() =>
+  import('../components/ProjectTourModal').then((m) => ({ default: m.ProjectTourModal }))
+);
 
 interface HomeViewProps {
   onSelectTab: (tab: PageTab) => void;
@@ -91,31 +91,31 @@ export const HomeView: React.FC<HomeViewProps> = ({ onSelectTab }) => {
   return (
     <div className="w-full bg-[#F4F5F7] text-[#1A1A1A]">
       {/* 1. HERO SECTION */}
-      <section className="relative w-full border-b border-[#E2E4E8] bg-tech-grid pt-10 pb-16 overflow-hidden">
+      <section className="relative w-full border-b border-[#E2E4E8] bg-tech-grid pt-6 sm:pt-10 pb-10 sm:pb-16 overflow-hidden">
         <div className="max-w-[1400px] mx-auto px-4 sm:px-6 lg:px-8 relative">
           {/* Scientific Status Tag with Official Logo */}
-          <div className="inline-flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-white border border-[#DCDFE4] text-[11px] font-mono font-semibold uppercase tracking-wider mb-3 text-[#374151] shadow-xs">
-            <SunStrideLogo size={28} zoom={1} />
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            <span>SOLVEXIS SMART STATION · ATL PROTOTYPE</span>
+          <div className="inline-flex items-center gap-2 sm:gap-2.5 px-2.5 sm:px-3 py-1.5 rounded-lg bg-white border border-[#DCDFE4] text-[10px] sm:text-[11px] font-mono font-semibold uppercase tracking-wider mb-3 text-[#374151] shadow-xs max-w-full">
+            <SunStrideLogo size={24} zoom={1} />
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse shrink-0" />
+            <span className="truncate">SOLVEXIS SMART STATION · ATL PROTOTYPE</span>
           </div>
 
-          <p className="font-mono text-xs sm:text-sm font-semibold text-emerald-800 bg-emerald-50/90 border border-emerald-200 rounded-lg px-3.5 py-2 mb-6 max-w-2xl">
+          <p className="font-mono text-[11px] sm:text-sm font-semibold text-emerald-800 bg-emerald-50/90 border border-emerald-200 rounded-lg px-3 sm:px-3.5 py-2 mb-5 sm:mb-6 max-w-2xl">
             Working ATL prototype: ESP8266 + RFID bus tracking + solar/piezo station power.
           </p>
 
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 xl:gap-10 items-center">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 xl:gap-10 items-center">
             {/* Left Col: Headlines & Content */}
-            <div className="lg:col-span-5 space-y-5">
-              <h1 className="text-3xl sm:text-4xl lg:text-[42px] xl:text-[48px] font-bold tracking-tight text-[#1A1A1A] leading-[1.08] font-display text-balance">
+            <div className="lg:col-span-5 space-y-4 sm:space-y-5 min-w-0">
+              <h1 className="text-[28px] sm:text-4xl lg:text-[42px] xl:text-[48px] font-bold tracking-tight text-[#1A1A1A] leading-[1.08] font-display text-balance">
                 REIMAGINING THE BUS STATION FOR A SMARTER, GREENER INDIA.
               </h1>
               
-              <p className="text-base sm:text-lg text-[#4B5563] leading-relaxed max-w-xl">
+              <p className="text-sm sm:text-lg text-[#4B5563] leading-relaxed max-w-xl">
                 Solvexis Smart Station is a smart bus station prototype combining RFID-based vehicle tracking with hybrid solar and piezoelectric energy generation.
               </p>
 
-              <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-stretch sm:items-center lg:items-stretch xl:items-center gap-3.5 pt-1">
+              <div className="flex flex-col sm:flex-row lg:flex-col xl:flex-row items-stretch sm:items-center lg:items-stretch xl:items-center gap-3 pt-1">
                 <button
                   id="hero-primary-cta"
                   onClick={() => onSelectTab('system')}
@@ -144,18 +144,26 @@ export const HomeView: React.FC<HomeViewProps> = ({ onSelectTab }) => {
             </div>
 
             {/* Right Col: Interactive 3D Moving Bus Station Scene */}
-            <div className="lg:col-span-7">
-              <SunStrideHero3D />
+            <div className="lg:col-span-7 min-w-0">
+              <Suspense
+                fallback={
+                  <div className="w-full h-[360px] sm:h-[440px] md:h-[500px] lg:h-[580px] rounded-2xl border border-[#CBD5E1] bg-[#DCEEFB] flex items-center justify-center font-mono text-xs text-slate-700">
+                    Loading 3D Smart Station Corridor...
+                  </div>
+                }
+              >
+                <SunStrideHero3D />
+              </Suspense>
             </div>
           </div>
         </div>
       </section>
 
       {/* 2. THE PROBLEM SECTION */}
-      <section className="py-20 bg-[#ECEEF2] border-b border-[#E2E4E8]">
+      <section className="py-12 sm:py-16 lg:py-20 bg-[#ECEEF2] border-b border-[#E2E4E8]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           {/* Section Header */}
-          <div className="max-w-3xl mb-14">
+          <div className="max-w-3xl mb-8 sm:mb-14">
             <span className="text-xs font-mono font-semibold uppercase tracking-widest text-[#6B7280] block mb-2">
               THE MOTIVATION
             </span>
@@ -168,9 +176,9 @@ export const HomeView: React.FC<HomeViewProps> = ({ onSelectTab }) => {
           </div>
 
           {/* Problem Cards Matrix */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 relative">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-8 relative">
             {/* 01 / TRANSPORTATION */}
-            <div className="bg-white p-8 rounded-lg border border-[#E2E4E8] shadow-xs space-y-4 relative">
+            <div className="bg-white p-5 sm:p-8 rounded-lg border border-[#E2E4E8] shadow-xs space-y-4 relative">
               <div className="flex items-center justify-between border-b border-[#F3F4F6] pb-4">
                 <span className="font-mono text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-1 rounded">
                   01 / TRANSPORTATION CHALLENGE
@@ -190,7 +198,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onSelectTab }) => {
             </div>
 
             {/* 02 / ENERGY */}
-            <div className="bg-white p-8 rounded-lg border border-[#E2E4E8] shadow-xs space-y-4 relative">
+            <div className="bg-white p-5 sm:p-8 rounded-lg border border-[#E2E4E8] shadow-xs space-y-4 relative">
               <div className="flex items-center justify-between border-b border-[#F3F4F6] pb-4">
                 <span className="font-mono text-xs font-bold text-amber-600 bg-amber-50 px-2 py-1 rounded">
                   02 / ENERGY CHALLENGE
@@ -230,9 +238,9 @@ export const HomeView: React.FC<HomeViewProps> = ({ onSelectTab }) => {
       </section>
 
       {/* 3. WHAT IS SOLVEXIS SMART STATION? SECTION */}
-      <section className="py-20 bg-[#F4F5F7] border-b border-[#E2E4E8]">
+      <section className="py-12 sm:py-16 lg:py-20 bg-[#F4F5F7] border-b border-[#E2E4E8]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-3xl mb-14">
+          <div className="max-w-3xl mb-8 sm:mb-14">
             <span className="text-xs font-mono font-semibold uppercase tracking-widest text-[#6B7280] block mb-2">
               SYSTEM ARCHITECTURE
             </span>
@@ -245,7 +253,7 @@ export const HomeView: React.FC<HomeViewProps> = ({ onSelectTab }) => {
           </div>
 
           {/* Interactive Component Matrix */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 items-start">
             {/* Component Buttons List (Left 5 Cols) */}
             <div className="lg:col-span-5 space-y-2">
               {stationComponents.map((comp) => {
@@ -347,9 +355,9 @@ export const HomeView: React.FC<HomeViewProps> = ({ onSelectTab }) => {
       </section>
 
       {/* 4. HOW IT WORKS SECTION */}
-      <section className="py-20 bg-[#14171C] text-white border-b border-neutral-800">
+      <section className="py-12 sm:py-16 lg:py-20 bg-[#14171C] text-white border-b border-neutral-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="max-w-3xl mb-14">
+          <div className="max-w-3xl mb-8 sm:mb-14">
             <span className="text-xs font-mono font-semibold uppercase tracking-widest text-emerald-400 block mb-2">
               DUAL SYSTEM WORKFLOW
             </span>
@@ -361,9 +369,9 @@ export const HomeView: React.FC<HomeViewProps> = ({ onSelectTab }) => {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-10">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 sm:gap-10">
             {/* Path 1: Transportation Workflow */}
-            <div className="bg-[#1C2028] p-6 sm:p-8 rounded-lg border border-neutral-800 space-y-6">
+            <div className="bg-[#1C2028] p-5 sm:p-8 rounded-lg border border-neutral-800 space-y-5 sm:space-y-6">
               <div className="flex items-center justify-between border-b border-neutral-800 pb-3">
                 <span className="text-xs font-mono font-bold text-emerald-400 tracking-wider">
                   PATH A // TRANSPORTATION & INFORMATION
@@ -602,18 +610,18 @@ export const HomeView: React.FC<HomeViewProps> = ({ onSelectTab }) => {
       </section>
 
       {/* 6. FINAL CALL TO ACTION */}
-      <section className="py-20 bg-[#F4F5F7]">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-6">
+      <section className="py-14 sm:py-20 bg-[#F4F5F7]">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-5 sm:space-y-6">
           <span className="text-xs font-mono font-bold uppercase tracking-widest text-[#6B7280] block">
             INTERACTIVE SIMULATION
           </span>
-          <h2 className="text-3xl sm:text-5xl font-bold font-display tracking-tight text-[#1A1A1A]">
+          <h2 className="text-2xl sm:text-5xl font-bold font-display tracking-tight text-[#1A1A1A]">
             EXPLORE THE SYSTEM.
           </h2>
-          <p className="text-base sm:text-lg text-[#4B5563] max-w-2xl mx-auto leading-relaxed">
+          <p className="text-sm sm:text-lg text-[#4B5563] max-w-2xl mx-auto leading-relaxed">
             Go beyond the prototype and explore the research, architecture, and interactive simulations behind Solvexis Smart Station.
           </p>
-          <div className="pt-4 flex flex-col sm:flex-row items-center justify-center gap-4">
+          <div className="pt-2 sm:pt-4 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
             <button
               id="home-bottom-cta-lab"
               onClick={() => onSelectTab('lab')}
@@ -634,12 +642,16 @@ export const HomeView: React.FC<HomeViewProps> = ({ onSelectTab }) => {
       </section>
 
       {/* 2-Minute 10-Slide Project Tour Modal Overlay */}
-      <ProjectTourModal
-        isOpen={isTourOpen}
-        onClose={() => setIsTourOpen(false)}
-        onNavigateToLab={() => onSelectTab('lab')}
-        onNavigateToDocs={() => onSelectTab('docs')}
-      />
+      {isTourOpen && (
+        <Suspense fallback={null}>
+          <ProjectTourModal
+            isOpen={isTourOpen}
+            onClose={() => setIsTourOpen(false)}
+            onNavigateToLab={() => onSelectTab('lab')}
+            onNavigateToDocs={() => onSelectTab('docs')}
+          />
+        </Suspense>
+      )}
     </div>
   );
 };

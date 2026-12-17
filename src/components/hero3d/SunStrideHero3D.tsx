@@ -284,13 +284,16 @@ export const SunStrideHero3D: React.FC = () => {
       return;
     }
 
-    const width = Math.max(container.clientWidth, 320);
-    const height = Math.max(container.clientHeight, 320);
+    const width = Math.max(container.clientWidth, 280);
+    const height = Math.max(container.clientHeight, 280);
+    const isCompactViewport = width < 900;
 
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
     renderer.toneMappingExposure = 1.02;
-    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(
+      isSoftwareGl ? 1 : Math.min(window.devicePixelRatio, isCompactViewport ? 1.5 : 2)
+    );
     renderer.setSize(width, height);
     renderer.shadowMap.enabled = !isSoftwareGl;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -379,7 +382,8 @@ export const SunStrideHero3D: React.FC = () => {
     const sunLight = new THREE.DirectionalLight(initCfg.sunColor, initCfg.sunIntensity);
     sunLight.position.set(...initCfg.sunPos);
     sunLight.castShadow = !isSoftwareGl;
-    sunLight.shadow.mapSize.set(2048, 2048);
+    const shadowRes = isCompactViewport ? 1024 : 2048;
+    sunLight.shadow.mapSize.set(shadowRes, shadowRes);
     sunLight.shadow.camera.near = 2;
     sunLight.shadow.camera.far = 78;
     sunLight.shadow.camera.left = -28;
@@ -1072,7 +1076,7 @@ export const SunStrideHero3D: React.FC = () => {
 
   if (webglUnavailable) {
     return (
-      <div className="w-full h-[460px] sm:h-[530px] lg:h-[590px] rounded-2xl bg-[#14171C] text-white border border-neutral-800 flex flex-col items-center justify-center p-6 text-center space-y-2">
+      <div className="w-full h-[360px] sm:h-[440px] md:h-[500px] lg:h-[580px] rounded-2xl bg-[#14171C] text-white border border-neutral-800 flex flex-col items-center justify-center p-6 text-center space-y-2">
         <span className="font-mono text-xs text-amber-400 font-bold">SOLVEXIS SMART STATION 3D SCENE</span>
         <p className="text-sm text-neutral-300 max-w-md">
           Interactive WebGL rendering is unavailable on this browser environment. Explore the Interactive Lab for full interactive schematics.
@@ -1090,22 +1094,23 @@ export const SunStrideHero3D: React.FC = () => {
           ? 'fixed inset-0 z-[9999] w-screen h-screen overflow-hidden bg-[#CDE7FB] select-none'
           : isFullscreen
           ? 'relative w-full h-full overflow-hidden bg-[#CDE7FB] select-none'
-          : 'relative w-full h-[470px] sm:h-[535px] lg:h-[595px] rounded-2xl overflow-hidden border border-[#CBD5E1] shadow-2xl bg-[#CDE7FB] select-none'
+          : 'relative w-full h-[360px] sm:h-[440px] md:h-[500px] lg:h-[580px] rounded-2xl overflow-hidden border border-[#CBD5E1] shadow-2xl bg-[#CDE7FB] select-none'
       }
     >
       {/* Dedicated isolated WebGL mount container */}
       <div ref={mountRef} className="w-full h-full cursor-grab active:cursor-grabbing" />
 
       {/* Minimal Top-Left Scene Phase & SunTrack Status (Zero pulsing dots) */}
-      <div className="pointer-events-none absolute top-3.5 left-3.5 flex flex-wrap items-center gap-2 z-10">
+      <div className="pointer-events-none absolute top-2.5 sm:top-3.5 left-2.5 sm:left-3.5 right-2.5 sm:right-auto flex flex-wrap items-center gap-2 z-10">
         <div
-          className="px-3 py-1.5 rounded-lg border border-white/25 text-white font-mono text-[11px] font-semibold tracking-wide shadow-sm"
+          className="max-w-full px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg border border-white/25 text-white font-mono text-[10px] sm:text-[11px] font-semibold tracking-wide shadow-sm truncate"
           style={{ backgroundColor: 'rgba(15, 23, 42, 0.85)' }}
         >
-          <span>Solvexis Smart Station 3D Corridor</span>
-          <span className="mx-2 text-slate-400">·</span>
+          <span className="hidden sm:inline">Solvexis Smart Station 3D Corridor</span>
+          <span className="sm:hidden">Solvexis 3D</span>
+          <span className="mx-1.5 sm:mx-2 text-slate-400">·</span>
           <span className="text-emerald-300">{livePhase}</span>
-          <span className="mx-2 text-slate-400">·</span>
+          <span className="mx-1.5 sm:mx-2 text-slate-400">·</span>
           <span className={trackerStatus === 'Slewing' ? 'text-amber-300' : 'text-sky-300'}>
             SunTrack: {trackerStatus}
           </span>
@@ -1127,11 +1132,11 @@ export const SunStrideHero3D: React.FC = () => {
       )}
 
       {/* Collapsible Bottom Control Dock (Zero Viewport Occlusion, Zero backdrop-blur) */}
-      <div className="absolute bottom-3.5 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center w-[96%] max-w-[780px]">
+      <div className="absolute bottom-2.5 sm:bottom-3.5 left-1/2 -translate-x-1/2 z-10 flex flex-col items-center w-[96%] max-w-[780px]">
         <button
           id="hero-3d-dock-toggle"
           onClick={() => setDockCollapsed((v) => !v)}
-          className="mb-1.5 inline-flex items-center gap-1.5 px-3 py-1 rounded-t-lg rounded-b-md text-[10px] font-mono font-bold text-white border border-white/20 cursor-pointer transition-colors"
+          className="mb-1 sm:mb-1.5 inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-t-lg rounded-b-md text-[10px] font-mono font-bold text-white border border-white/20 cursor-pointer transition-colors"
           style={{ backgroundColor: 'rgba(15, 23, 42, 0.88)' }}
           aria-expanded={!dockCollapsed}
         >
@@ -1150,11 +1155,11 @@ export const SunStrideHero3D: React.FC = () => {
 
         <div
           className={`w-full transition-all duration-200 ease-out overflow-hidden ${
-            dockCollapsed ? 'max-h-0 opacity-0 pointer-events-none' : 'max-h-40 opacity-100'
+            dockCollapsed ? 'max-h-0 opacity-0 pointer-events-none' : 'max-h-56 opacity-100'
           }`}
         >
           <div
-            className="w-full rounded-xl border border-white/20 px-2.5 py-2 shadow-lg flex flex-wrap items-center justify-between gap-2"
+            className="w-full rounded-xl border border-white/20 px-2 sm:px-2.5 py-1.5 sm:py-2 shadow-lg flex flex-wrap items-center justify-between gap-1.5 sm:gap-2"
             style={{ backgroundColor: 'rgba(15, 23, 42, 0.90)' }}
           >
             {/* Camera View Presets */}
@@ -1169,7 +1174,7 @@ export const SunStrideHero3D: React.FC = () => {
                     key={preset.id}
                     id={`hero-cam-${preset.id}`}
                     onClick={() => handleSelectPreset(preset)}
-                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-mono font-semibold transition-colors cursor-pointer ${
+                    className={`inline-flex items-center gap-1 px-2 sm:px-2.5 py-1 rounded-md text-[10px] sm:text-[11px] font-mono font-semibold transition-colors cursor-pointer ${
                       isActive
                         ? 'bg-emerald-500 text-slate-950 font-bold'
                         : 'bg-slate-800/90 text-slate-200 hover:bg-slate-700'

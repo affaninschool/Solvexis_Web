@@ -325,7 +325,7 @@ export const StickyMiniNav: React.FC<StickyMiniNavProps> = ({ activeTab, hideCon
             : 'max-h-0 opacity-0 pointer-events-none border-t-0'
         }`}
       >
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-10 flex items-center justify-between gap-3">
+        <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-10 flex items-center justify-between gap-2 sm:gap-3">
           {/* Left: Current View Label + Section Jump Links */}
           <div className="flex items-center gap-2 min-w-0 flex-1">
             <div className="hidden md:flex items-center gap-1.5 pr-2.5 border-r border-[#D1D5DB] shrink-0 font-mono text-[10px] font-bold uppercase tracking-wider text-[#4B5563]">
@@ -349,7 +349,7 @@ export const StickyMiniNav: React.FC<StickyMiniNavProps> = ({ activeTab, hideCon
                       }}
                       id={`mini-nav-btn-${idx}`}
                       onClick={() => handleJumpToSection(idx)}
-                      className={`px-2.5 py-1 rounded text-[11px] font-mono whitespace-nowrap shrink-0 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
+                      className={`px-2 sm:px-2.5 py-1 rounded text-[10px] sm:text-[11px] font-mono whitespace-nowrap shrink-0 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 ${
                         isActive
                           ? 'bg-[#1A1A1A] text-white font-bold shadow-2xs'
                           : 'text-[#4B5563] hover:text-[#1A1A1A] hover:bg-white/80 font-medium'
@@ -364,7 +364,7 @@ export const StickyMiniNav: React.FC<StickyMiniNavProps> = ({ activeTab, hideCon
           </div>
 
           {/* Right: Live Progress Telemetry + Back to Top Button */}
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
             <div
               className="hidden sm:flex items-center gap-2 font-mono text-[11px] text-[#374151] pr-1"
               title={`Page height: ${pageHeight}px`}
@@ -384,10 +384,11 @@ export const StickyMiniNav: React.FC<StickyMiniNavProps> = ({ activeTab, hideCon
               id="mini-nav-back-to-top"
               onClick={handleBackToTop}
               aria-label="Back to top"
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-[#1A1A1A] hover:bg-neutral-800 text-white font-mono text-[11px] font-bold transition-all cursor-pointer shrink-0 shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+              className="inline-flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1 rounded bg-[#1A1A1A] hover:bg-neutral-800 text-white font-mono text-[10px] sm:text-[11px] font-bold transition-all cursor-pointer shrink-0 shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
             >
               <ArrowUp className="w-3.5 h-3.5 text-emerald-400" />
-              <span>Back to top</span>
+              <span className="hidden min-[420px]:inline">Back to top</span>
+              <span className="min-[420px]:hidden">Top</span>
             </button>
           </div>
         </div>

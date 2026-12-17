@@ -18,7 +18,7 @@ export default defineConfig(() => {
           'pwa-192x192.png',
           'pwa-512x512.png',
           'pwa-maskable-512x512.png',
-          'assets/aistudio/Solvexis_Smart_Eco_Station_eb894e2f.png',
+          'solvexis-logo.webp',
           'assets/aistudio/SunStride_Smart_Station_-_Technical_Specification_e4cdbc10.pdf',
         ],
         manifest: {
@@ -54,9 +54,14 @@ export default defineConfig(() => {
           ],
         },
         workbox: {
-          maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
-          globPatterns: ['**/*.{js,css,html,ico,png,svg,woff,woff2,pdf,webmanifest}'],
-          globIgnores: ['**/refreed_*.png', '**/sunstride_logo.*', '**/logo.*'],
+          maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
+          globPatterns: ['**/*.{js,css,html,ico,png,webp,svg,woff,woff2,pdf,webmanifest}'],
+          globIgnores: [
+            '**/refreed_*.png',
+            '**/Solvexis_Smart_Eco_Station_*.png',
+            '**/sunstride_logo.*',
+            '**/logo.*',
+          ],
           navigateFallback: '/index.html',
           cleanupOutdatedCaches: true,
           clientsClaim: true,
@@ -117,6 +122,18 @@ export default defineConfig(() => {
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
+      },
+    },
+    build: {
+      rollupOptions: {
+        output: {
+          manualChunks: {
+            'vendor-react': ['react', 'react-dom'],
+            'vendor-three': ['three'],
+            'vendor-motion': ['motion'],
+            'vendor-icons': ['lucide-react'],
+          },
+        },
       },
     },
     server: {
