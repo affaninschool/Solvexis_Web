@@ -43,6 +43,9 @@ import {
   CadBlueprintAndThumbnails,
   BomAndWiringReference,
 } from '../components/CircuitAndCadVisuals';
+import { BusTrackingArena } from '../components/lab/BusTrackingArena';
+import { DualHarvestSchematic } from '../components/lab/DualHarvestSchematic';
+import { computeDualHarvestBalance } from '../utils/labPhysics';
 import { downloadOnePageSpecPdf } from '../utils/specPdfGenerator';
 
 interface InteractiveLabViewProps {
@@ -243,13 +246,15 @@ export const InteractiveLabView: React.FC<InteractiveLabViewProps> = ({
   const [copiedResult, setCopiedResult] = useState<boolean>(false);
   const [copiedShareUrl, setCopiedShareUrl] = useState<boolean>(false);
 
-  const solarOutputWatts = Number(((solarIrradiance / 100) * 18.2).toFixed(1));
-  const piezoOutputWatts = Number(((footTraffic / 100) * 8.4).toFixed(1));
-  const totalHarvestedWatts = Number((solarOutputWatts + piezoOutputWatts).toFixed(1));
-  const stationBaseLoadWatts = 4.2;
-  const netEnergyBalanceWatts = Number((totalHarvestedWatts - stationBaseLoadWatts).toFixed(1));
-  const solarMixPct = totalHarvestedWatts > 0 ? Math.round((solarOutputWatts / totalHarvestedWatts) * 100) : 0;
-  const piezoMixPct = totalHarvestedWatts > 0 ? 100 - solarMixPct : 0;
+  const {
+    solarOutputWatts,
+    piezoOutputWatts,
+    totalHarvestedWatts,
+    stationBaseLoadWatts,
+    netEnergyBalanceWatts,
+    solarMixPct,
+    piezoMixPct,
+  } = computeDualHarvestBalance(solarIrradiance, footTraffic);
 
   // Keep shareable experiment URL synced when in energy module
   useEffect(() => {
@@ -507,157 +512,16 @@ export const InteractiveLabView: React.FC<InteractiveLabViewProps> = ({
 
             {/* INTEGRATED OUTPUT & SIMULATION GRID (ALL AT THE SAME EYE-LEVEL) */}
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">
-              {/* LEFT 7 COLS: VISUAL ROAD, ANTENNA & SIMULATE BUTTON */}
-              <div className="lg:col-span-7 bg-[#14171C] rounded-xl border border-neutral-800 p-3.5 text-white space-y-2.5 shadow-md">
-                {/* STAGE HEADER: DOCKED ACTION BUTTONS ARE RIGHT HERE NEXT TO OUTPUT! */}
-                <div className="flex items-center justify-between gap-2 border-b border-neutral-800 pb-2">
-                  <div className="flex items-center gap-2">
-                    <span className="w-2 h-2 rounded-full bg-amber-400 animate-pulse" />
-                    <span className="text-xs font-mono font-bold text-amber-400">
-                      BAY 01 • MFRC522 RF ZONE
-                    </span>
-                    <span className={`text-[10px] font-mono px-2 py-0.5 rounded font-bold ${
-                      simState === 'arrived'
-                        ? 'bg-emerald-950 text-emerald-400 border border-emerald-700'
-                        : simState === 'rejected'
-                        ? 'bg-rose-950 text-rose-400 border border-rose-700'
-                        : 'bg-neutral-900 text-neutral-400'
-                    }`}>
-                      {simState.toUpperCase()}
-                    </span>
-                  </div>
-
-                  {/* ★ EASY FIX: SIMULATE APPROACH BUTTON RIGHT AT THE OUTPUT END! ★ */}
-                  <div className="flex items-center gap-1.5">
-                    <button
-                      id="lab-bus-arrive-btn"
-                      onClick={handleSimulateArrival}
-                      disabled={simState === 'approaching' || simState === 'detecting' || simState === 'processing'}
-                      className="flex items-center gap-1.5 bg-amber-400 hover:bg-amber-300 disabled:opacity-50 text-neutral-950 font-mono text-xs font-bold px-3 py-1.5 rounded-lg cursor-pointer shadow-md shadow-amber-500/20 transition-all active:scale-95"
-                    >
-                      <Play className="w-3.5 h-3.5 fill-current" />
-                      <span>SIMULATE APPROACH</span>
-                    </button>
-
-                    <button
-                      id="lab-bus-reset-btn"
-                      onClick={handleResetSimulation}
-                      className="flex items-center gap-1 bg-neutral-800 hover:bg-neutral-700 text-neutral-300 font-mono text-xs px-2.5 py-1.5 rounded-lg cursor-pointer transition-all"
-                      title="Reset Simulation"
-                    >
-                      <RotateCcw className="w-3 h-3" />
-                      <span>RESET</span>
-                    </button>
-                  </div>
-                </div>
-
-                {/* ANIMATED CANVAS STAGE (COMPACT ~175px HEIGHT) */}
-                <div className="relative h-44 border border-neutral-800 rounded-lg bg-neutral-950 p-3 flex flex-col justify-between overflow-hidden">
-                  {/* RFID Interrogation Zone Radius */}
-                  <div className="absolute right-12 top-1/2 -translate-y-1/2 w-36 h-36 rounded-full border border-amber-500/20 flex items-center justify-center pointer-events-none">
-                    <div className={`w-28 h-28 rounded-full border border-dashed ${
-                      simState === 'rejected'
-                        ? 'border-rose-400/70'
-                        : simState === 'detecting' && !isTabHidden
-                        ? 'border-amber-400/80 animate-spin'
-                        : 'border-emerald-400/30'
-                    }`} />
-                    <div className="text-[8px] font-mono text-amber-400/70 absolute -bottom-3.5">
-                      13.56 MHz PROXIMITY
-                    </div>
-                  </div>
-
-                  {/* Approaching Transit Bus Object */}
-                  <motion.div
-                    className="absolute top-1/2 -translate-y-1/2 z-20 flex items-center gap-2"
-                    initial={{ left: '4%' }}
-                    animate={{
-                      left:
-                        simState === 'idle'
-                          ? '4%'
-                          : simState === 'approaching'
-                          ? '34%'
-                          : simState === 'detecting' || simState === 'processing' || simState === 'arrived' || simState === 'rejected'
-                          ? '60%'
-                          : '4%',
-                    }}
-                    transition={{ duration: 0.9, ease: 'easeInOut' }}
-                  >
-                    <div className={`p-2.5 rounded-lg shadow-lg flex items-center gap-2 border ${
-                      isUnknownTagTest
-                        ? 'bg-rose-950 border-rose-500'
-                        : 'bg-neutral-900 border-amber-500/70'
-                    }`}>
-                      <Bus className={`w-5 h-5 ${isUnknownTagTest ? 'text-rose-400' : 'text-amber-400'}`} />
-                      <div className="text-xs font-mono leading-tight">
-                        <span className="font-bold block text-white">
-                          {isUnknownTagTest ? 'UNKNOWN TOKEN' : selectedBus.code}
-                        </span>
-                        <span className="text-[8px] text-neutral-400">
-                          {isUnknownTagTest ? 'UNREGISTERED' : 'PASSIVE RFID'}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Transponder RF wave pulse */}
-                    {(simState === 'detecting' || simState === 'processing') && !isTabHidden && (
-                      <div className={`w-6 h-6 rounded-full border-2 animate-ping ${
-                        isUnknownTagTest ? 'border-rose-400' : 'border-amber-400'
-                      }`} />
-                    )}
-                  </motion.div>
-
-                  {/* Station Pole & Sensor Graphic */}
-                  <div className="absolute right-4 top-1/2 -translate-y-1/2 z-10 flex flex-col items-center">
-                    <div className={`p-2 rounded-lg border transition-all ${
-                      simState === 'arrived'
-                        ? 'bg-emerald-950 border-emerald-400 text-emerald-300 ring-2 ring-emerald-500/40'
-                        : simState === 'rejected'
-                        ? 'bg-rose-950 border-rose-400 text-rose-300 ring-2 ring-rose-500/40'
-                        : (simState === 'detecting' || simState === 'processing') && !isTabHidden
-                        ? 'bg-amber-950 border-amber-400 text-amber-300 animate-pulse'
-                        : 'bg-neutral-900 border-neutral-700 text-neutral-400'
-                    }`}>
-                      <Radio className="w-5 h-5" />
-                    </div>
-                    <span className="text-[9px] font-mono text-neutral-300 mt-1 font-semibold">STATION POLE</span>
-                    <span className="text-[8px] font-mono text-amber-400">MFRC522</span>
-                  </div>
-                </div>
-
-                {/* TELEMETRY PACKET & ROUTE BREADCRUMB STRIP */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs font-mono">
-                  {/* Packet UID Card */}
-                  <div className={`p-2 rounded border flex items-center justify-between ${
-                    simState === 'rejected'
-                      ? 'bg-rose-950/60 border-rose-800 text-rose-200'
-                      : 'bg-neutral-900 border-neutral-800 text-neutral-300'
-                  }`}>
-                    <div>
-                      <span className="text-[9px] text-neutral-500 block">SCANNED UID:</span>
-                      <span className={`font-bold ${simState === 'rejected' ? 'text-rose-400' : 'text-amber-400'}`}>
-                        {rfidPacket || 'Awaiting tag...'}
-                      </span>
-                    </div>
-                    <span className={`text-[9px] px-2 py-0.5 rounded font-bold ${
-                      simState === 'arrived' ? 'bg-emerald-950 text-emerald-400' : simState === 'rejected' ? 'bg-rose-950 text-rose-400' : 'text-neutral-500'
-                    }`}>
-                      {simState === 'arrived' ? 'VERIFIED ✓' : simState === 'rejected' ? 'DENIED ✗' : 'IDLE'}
-                    </span>
-                  </div>
-
-                  {/* Route Stop Mini Path */}
-                  <div className="p-2 rounded bg-neutral-900 border border-neutral-800 text-neutral-400 flex items-center justify-between">
-                    <div>
-                      <span className="text-[9px] text-neutral-500 block">ACTIVE ITINERARY:</span>
-                      <span className="text-white font-semibold truncate block max-w-[190px]">
-                        {!isUnknownTagTest && selectedBus.stops ? selectedBus.stops.join(' ➔ ') : 'Security Test Target'}
-                      </span>
-                    </div>
-                    <span className="text-[9px] text-amber-400">STOP 2</span>
-                  </div>
-                </div>
-              </div>
+              {/* LEFT 7 COLS: REAL-TIME rAF ANIMATED BAY 01 + SPI TRACE */}
+              <BusTrackingArena
+                simState={simState}
+                selectedBus={selectedBus}
+                isUnknownTagTest={isUnknownTagTest}
+                rfidPacket={rfidPacket}
+                onSimulateArrival={handleSimulateArrival}
+                onResetSimulation={handleResetSimulation}
+                isTabHidden={isTabHidden}
+              />
 
               {/* RIGHT 5 COLS: OUTPUT END (PASSENGER DISPLAY + FIRMWARE LOG) */}
               <div className="lg:col-span-5 space-y-2.5">
@@ -815,6 +679,16 @@ export const InteractiveLabView: React.FC<InteractiveLabViewProps> = ({
                   </button>
                 </div>
               </div>
+
+              {/* Live Dual-Harvesting Energy Schematic */}
+              <DualHarvestSchematic
+                solarPct={solarIrradiance}
+                stepsPct={footTraffic}
+                solarWatts={solarOutputWatts}
+                piezoWatts={piezoOutputWatts}
+                netWatts={netEnergyBalanceWatts}
+                isTabHidden={isTabHidden}
+              />
 
               {/* Controls and Yield Grid */}
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-3 items-start">

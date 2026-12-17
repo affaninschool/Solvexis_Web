@@ -30,11 +30,11 @@ interface CameraPreset {
 }
 
 const CAMERA_PRESETS: CameraPreset[] = [
-  { id: 'overview', label: 'Station', position: [11.5, 6.6, 15.2], target: [0.0, 1.8, -1.2] },
+  { id: 'overview', label: 'Station', position: [9.6, 5.0, 12.6], target: [0.0, 1.9, -1.2] },
   { id: 'solar', label: 'SunTrack', position: [5.0, 6.4, 5.2], target: [0.85, 3.6, -2.4] },
   { id: 'rfid', label: 'RFID Gate', position: [-12.2, 3.8, 7.2], target: [-4.8, 1.4, 0.2] },
   { id: 'bay', label: 'Bus Bay', position: [5.4, 2.8, 6.0], target: [0.4, 1.5, -1.2] },
-  { id: 'district', label: 'City View', position: [19.5, 11.5, 22.0], target: [0.0, 3.2, -5.0] },
+  { id: 'district', label: 'City View', position: [16.5, 9.8, 17.5], target: [0.0, 2.8, -4.0] },
 ];
 
 interface LightingStateConfig {
@@ -112,6 +112,7 @@ const _sunDir = new THREE.Vector3();
 const _actuatorTarget = new THREE.Vector3();
 const _actuatorBase = new THREE.Vector3();
 const _actuatorWorldTarget = new THREE.Vector3();
+const _beamUpAxis = new THREE.Vector3(0, 1, 0);
 
 function smoothStep01(t: number): number {
   const c = Math.max(0, Math.min(1, t));
@@ -449,9 +450,9 @@ export const SunStrideHero3D: React.FC = () => {
     // Animation State
     let frameId = 0;
     let disposed = false;
-    let simTime = 3.2; // Start as Bus 24A approaches the RFID gate
+    let simTime = 5.6; // Start as Bus 24A pulls in across RoadVolt & RFID gate
     let lastClockMs = performance.now();
-    let prevBusX = -15;
+    let prevBusX = -6.0;
     let prevCar1X = 18;
     let prevCar2X = -6;
     let lastPidState = '';
@@ -515,6 +516,16 @@ export const SunStrideHero3D: React.FC = () => {
       _sunVec.set(targetCfg.sunOrbPos[0], targetCfg.sunOrbPos[1], targetCfg.sunOrbPos[2]);
       curOrbPos.lerp(_sunVec, 1 - Math.exp(-dampLambda * rawDt));
       environment.sunGroup.position.copy(curOrbPos);
+
+      // Align volumetric solar beams from sun orb down to the station SunTrack canopy
+      _sunDir.set(curOrbPos.x - 0.85, curOrbPos.y - 3.2, curOrbPos.z + 2.4).normalize();
+      environment.sunBeams.forEach((beam, idx) => {
+        beam.position.copy(curOrbPos);
+        beam.quaternion.setFromUnitVectors(_beamUpAxis, _sunDir);
+        const beamMat = beam.material as THREE.MeshBasicMaterial;
+        const baseOp = timeOfDayRef.current === 'golden' ? 0.068 : timeOfDayRef.current === 'morning' ? 0.055 : 0.036;
+        beamMat.opacity = (idx === 0 ? baseOp : baseOp * 0.6) * (0.9 + Math.sin(simTime * 1.4 + idx) * 0.1);
+      });
 
       skyUniforms.uSunDir.value.copy(curOrbPos).normalize();
       _targetColor.setHex(targetCfg.zenith);
@@ -647,9 +658,15 @@ export const SunStrideHero3D: React.FC = () => {
         bus.hvacFan.rotation.y += rawDt * 7.5;
       }
 
-      environment.clouds.forEach((c) => {
+      environment.clouds.forEach((c, idx) => {
         const xPos = ((c.baseX + simTime * c.speed + 42) % 84) - 42;
         c.group.position.x = xPos;
+        c.group.position.y = c.baseY + Math.sin(simTime * 0.45 + idx * 1.6) * 0.18;
+      });
+
+      environment.trees.forEach((tree) => {
+        tree.group.rotation.z = Math.sin(simTime * 1.35 + tree.phase) * 0.018;
+        tree.group.rotation.x = Math.cos(simTime * 0.95 + tree.phase * 0.7) * 0.012;
       });
 
       const beaconPulse = Math.sin(simTime * 5.0) > 0 ? 1.65 : 0.22;
@@ -665,6 +682,9 @@ export const SunStrideHero3D: React.FC = () => {
       let busZ = 1.75;
       let busYaw = 0;
       let busPitch = 0;
+      let busSteer = 0;
+      let kneelDrop = 0;
+      let kneelRoll = 0;
       let isBraking = false;
       let turnBlinkRight = false;
       let turnBlinkLeft = false;
@@ -688,6 +708,7 @@ export const SunStrideHero3D: React.FC = () => {
         busX = THREE.MathUtils.lerp(-6.0, 0.25, p);
         busZ = THREE.MathUtils.lerp(1.75, 1.08, p);
         busYaw = Math.sin(p * Math.PI) * 0.11;
+        busSteer = Math.cos(p * Math.PI) * 0.24;
         isBraking = rawP > 0.32;
         turnBlinkRight = rawP < 0.85;
         roadVoltActive = busX > -6.5 && busX < -2.3;
@@ -697,7 +718,7 @@ export const SunStrideHero3D: React.FC = () => {
         busPitch = bump + dive;
         pidStateKey = 'arriving';
       } else if (cycle < 13.0) {
-        // Phase 3: Docked at Bay 1 — Doors open, Commuter boards!
+        // Phase 3: Docked at Bay 1 — Pneumatic curb-side kneel, Doors open, Commuter boards!
         const dockP = (cycle - 7.8) / 5.2;
         busX = 0.25;
         busZ = 1.08;
@@ -711,6 +732,8 @@ export const SunStrideHero3D: React.FC = () => {
         } else {
           doorOpenAmount = 1 - smoothStep01((dockP - 0.84) / 0.16);
         }
+        kneelDrop = doorOpenAmount * -0.065;
+        kneelRoll = doorOpenAmount * -0.028;
         turnBlinkLeft = dockP > 0.86;
         pidStateKey = 'docked';
       } else {
@@ -721,6 +744,7 @@ export const SunStrideHero3D: React.FC = () => {
         const mergeP = smoothStep01(rawP * 2.4);
         busZ = THREE.MathUtils.lerp(1.08, 1.75, mergeP);
         busYaw = -Math.sin(mergeP * Math.PI) * 0.09;
+        busSteer = rawP < 0.45 ? -Math.sin(mergeP * Math.PI) * 0.22 : 0;
         turnBlinkLeft = rawP < 0.35;
         busPitch = rawP < 0.22 ? 0.018 * Math.sin((rawP / 0.22) * Math.PI) : 0;
         pidStateKey = 'departed';
@@ -728,7 +752,12 @@ export const SunStrideHero3D: React.FC = () => {
 
       bus.group.position.set(busX, 0.025, busZ);
       bus.group.rotation.y = busYaw;
+      bus.chassisTiltGroup.position.y = kneelDrop;
       bus.chassisTiltGroup.rotation.z = busPitch;
+      bus.chassisTiltGroup.rotation.x = kneelRoll;
+      bus.frontWheelPivots.forEach((pivot) => {
+        pivot.rotation.y = busSteer;
+      });
 
       // Animated sliding doors (curb side)
       bus.frontDoorLeft.position.x = 2.26 - doorOpenAmount * 0.48;
@@ -777,6 +806,10 @@ export const SunStrideHero3D: React.FC = () => {
       station.boardingPerson.rightLeg.rotation.x = -Math.sin(bpStride) * 0.38;
       station.boardingPerson.leftArm.rotation.x = -Math.sin(bpStride) * 0.26;
       station.boardingPerson.rightArm.rotation.x = Math.sin(bpStride) * 0.26;
+
+      // Waiting commuter glances between the PID display and approaching bus
+      station.waitingPersonHead.rotation.y = Math.sin(simTime * 0.9) * 0.32;
+      station.waitingPersonHead.rotation.x = 0.08 + Math.cos(simTime * 0.6) * 0.05;
 
       // RFID Scanner Waves & Pylon Beacon
       environment.rfidBeaconMat.emissiveIntensity = rfidActive ? 2.4 : 0.75;

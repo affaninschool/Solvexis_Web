@@ -2,7 +2,12 @@ import * as THREE from 'three';
 
 export interface HeroTextures {
   road: THREE.CanvasTexture;
+  roadBump: THREE.CanvasTexture;
   sidewalk: THREE.CanvasTexture;
+  sidewalkBump: THREE.CanvasTexture;
+  grass: THREE.CanvasTexture;
+  grassBump: THREE.CanvasTexture;
+  brushedMetalBump: THREE.CanvasTexture;
   solar: THREE.CanvasTexture;
   busSign: THREE.CanvasTexture;
   busLivery: THREE.CanvasTexture;
@@ -171,8 +176,17 @@ export function createSolarPanelTexture(maxAnisotropy: number): THREE.CanvasText
       ctx.fillRect(x + cellW * 0.3, y + pad, 2.2, cellH - pad * 2);
       ctx.fillRect(x + cellW * 0.7, y + pad, 2.2, cellH - pad * 2);
 
+      // Monocrystalline PERC corner chamfers (diamond grid signature)
       ctx.fillStyle = '#E2E8F0';
-      ctx.fillRect(x + cellW - 5, y + cellH - 5, 10, 10);
+      const cut = 8;
+      [
+        [x + pad, y + pad],
+        [x + cellW - pad - cut, y + pad],
+        [x + pad, y + cellH - pad - cut],
+        [x + cellW - pad - cut, y + cellH - pad - cut],
+      ].forEach(([cx, cy]) => {
+        ctx.fillRect(cx, cy, cut, cut);
+      });
     }
   }
 
@@ -182,6 +196,117 @@ export function createSolarPanelTexture(maxAnisotropy: number): THREE.CanvasText
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAnisotropy;
+  return tex;
+}
+
+export function createRoadBumpTexture(maxAnisotropy: number): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#808080';
+  ctx.fillRect(0, 0, 512, 512);
+  for (let i = 0; i < 12000; i++) {
+    const px = Math.abs((Math.sin(i * 19.31) * 43758.5) % 1) * 512;
+    const py = Math.abs((Math.sin(i * 91.73) * 19341.2) % 1) * 512;
+    const shade = i % 3 === 0 ? 175 : 70;
+    ctx.fillStyle = `rgb(${shade},${shade},${shade})`;
+    ctx.fillRect(px, py, 2, 2);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(8, 2);
+  tex.anisotropy = maxAnisotropy;
+  return tex;
+}
+
+export function createSidewalkBumpTexture(maxAnisotropy: number): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d')!;
+  ctx.fillStyle = '#383838';
+  ctx.fillRect(0, 0, 512, 512);
+  const step = 64;
+  for (let y = 0; y < 512; y += step) {
+    for (let x = 0; x < 512; x += step) {
+      ctx.fillStyle = '#CFCFCF';
+      ctx.fillRect(x + 2, y + 2, step - 4, step - 4);
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(14, 2.5);
+  tex.anisotropy = maxAnisotropy;
+  return tex;
+}
+
+export function createGrassTextures(maxAnisotropy: number): {
+  map: THREE.CanvasTexture;
+  bump: THREE.CanvasTexture;
+} {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = '#4B8E42';
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Subtle mown turf striping
+  for (let x = 0; x < 512; x += 64) {
+    ctx.fillStyle = (x / 64) % 2 === 0 ? 'rgba(255,255,255,0.045)' : 'rgba(10,30,10,0.055)';
+    ctx.fillRect(x, 0, 64, 512);
+  }
+
+  const b = document.createElement('canvas');
+  b.width = 512;
+  b.height = 512;
+  const bCtx = b.getContext('2d')!;
+  bCtx.fillStyle = '#787878';
+  bCtx.fillRect(0, 0, 512, 512);
+
+  for (let i = 0; i < 9000; i++) {
+    const px = Math.abs((Math.sin(i * 41.7) * 58231.1) % 1) * 512;
+    const py = Math.abs((Math.sin(i * 67.3) * 19421.7) % 1) * 512;
+    ctx.fillStyle = i % 3 === 0 ? '#65A852' : '#3B7534';
+    ctx.fillRect(px, py, 2, 4);
+    bCtx.fillStyle = i % 2 === 0 ? '#C8C8C8' : '#404040';
+    bCtx.fillRect(px, py, 2, 4);
+  }
+
+  const map = new THREE.CanvasTexture(c);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = THREE.RepeatWrapping;
+  map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(22, 22);
+  map.anisotropy = maxAnisotropy;
+
+  const bump = new THREE.CanvasTexture(b);
+  bump.wrapS = THREE.RepeatWrapping;
+  bump.wrapT = THREE.RepeatWrapping;
+  bump.repeat.set(22, 22);
+  bump.anisotropy = maxAnisotropy;
+  return { map, bump };
+}
+
+export function createBrushedMetalBumpTexture(maxAnisotropy: number): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const ctx = c.getContext('2d')!;
+  ctx.fillStyle = '#808080';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let y = 0; y < 256; y++) {
+    const tone = 112 + Math.round(Math.abs(Math.sin(y * 17.3) * 32));
+    ctx.fillStyle = `rgb(${tone},${tone},${tone})`;
+    ctx.fillRect(0, y, 256, 1);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
   tex.anisotropy = maxAnisotropy;
   return tex;
 }
@@ -295,6 +420,17 @@ export function createBusLiveryTexture(maxAnisotropy: number): THREE.CanvasTextu
   ctx.fillStyle = '#064E3B';
   ctx.font = 'bold 18px monospace';
   ctx.fillText('CLEAN EV FLEET', 804, 164);
+
+  // Realistic vertical coachwork panel seam joints & access hatch lines
+  ctx.strokeStyle = 'rgba(15, 23, 42, 0.35)';
+  ctx.lineWidth = 2;
+  [215, 430, 645, 860].forEach((sx) => {
+    ctx.beginPath();
+    ctx.moveTo(sx, 0);
+    ctx.lineTo(sx, 230);
+    ctx.stroke();
+  });
+  ctx.strokeRect(465, 148, 120, 66);
 
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -613,7 +749,11 @@ export function drawPidScreen(
 
 export function createAllHeroTextures(maxAnisotropy: number): HeroTextures {
   const road = createRoadTexture(maxAnisotropy);
+  const roadBump = createRoadBumpTexture(maxAnisotropy);
   const sidewalk = createSidewalkTexture(maxAnisotropy);
+  const sidewalkBump = createSidewalkBumpTexture(maxAnisotropy);
+  const grassTex = createGrassTextures(maxAnisotropy);
+  const brushedMetalBump = createBrushedMetalBumpTexture(maxAnisotropy);
   const solar = createSolarPanelTexture(maxAnisotropy);
   const busSign = createBusDestinationTexture(maxAnisotropy);
   const busLivery = createBusLiveryTexture(maxAnisotropy);
@@ -655,7 +795,12 @@ export function createAllHeroTextures(maxAnisotropy: number): HeroTextures {
 
   return {
     road,
+    roadBump,
     sidewalk,
+    sidewalkBump,
+    grass: grassTex.map,
+    grassBump: grassTex.bump,
+    brushedMetalBump,
     solar,
     busSign,
     busLivery,
@@ -672,7 +817,12 @@ export function createAllHeroTextures(maxAnisotropy: number): HeroTextures {
     pidTexture,
     dispose: () => {
       road.dispose();
+      roadBump.dispose();
       sidewalk.dispose();
+      sidewalkBump.dispose();
+      grassTex.map.dispose();
+      grassTex.bump.dispose();
+      brushedMetalBump.dispose();
       solar.dispose();
       busSign.dispose();
       busLivery.dispose();
